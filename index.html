@@ -114,12 +114,12 @@
       const modal=document.querySelector('#playlist-modal');
       if(!trigger||!modal)return;
       const steps=[...modal.querySelectorAll('[data-playlist-step]')];
-      const bank=`*** (Top 100) As Mais Tocadas Nas Rádios
-*** (Top 100) Forrós mais tocados
-*** (Top 100) Internacionais mais tocadas
-*** (Top 100) MPB's mais tocados
-*** (Top 100) Pop, Rock e Reggae mais tocados
-*** (Top 100) Sertanejo
+      const bank=`As mais tocadas nas rádios
+Forrós mais tocados
+Internacionais mais tocadas
+MPB's mais tocados
+Pop, Rock e Reggae mais tocados
+Sertanejo
 *** Beats Dance
 *** Motivacional - Internacional
 *** Pop Hitz
@@ -338,15 +338,21 @@ Young & Free`.split('\n');
       const show=step=>steps.forEach(item=>item.classList.toggle('active',Number(item.dataset.playlistStep)===step));
       const close=()=>{modal.classList.remove('open');modal.setAttribute('aria-hidden','true');};
       const clear=()=>{Object.keys(request).forEach(key=>delete request[key]);document.querySelector('#playlist-link').value='';document.querySelector('#playlist-link-error').textContent='';modal.querySelectorAll('.playlist-bank button').forEach(button=>button.classList.remove('selected'));};
-      const review=()=>{const origin=request.source==='Banco WKG'?'Playlist escolhida':'Link de referência';document.querySelector('#playlist-review').innerHTML=`<div><b>TIPO</b>Mudança de playlist</div><div><b>ORIGEM</b>${origin}</div><div><b>${origin.toUpperCase()}</b>${String(request.value||'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]))}</div>`;};
+      const review=()=>{const origin=request.source==='Banco WKG'?'Playlists escolhidas':'Link de referência';const escape=value=>String(value||'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));const value=Array.isArray(request.value)?request.value.map(escape).join('<br>'):escape(request.value);document.querySelector('#playlist-review').innerHTML=`<div><b>TIPO</b>Mudança de playlist</div><div><b>ORIGEM</b>${origin}</div><div><b>${origin.toUpperCase()}</b>${value}</div>`;};
       document.querySelector('#playlist-bank-options').innerHTML=bank.map(name=>`<button type="button" data-playlist-name="${name.replace(/"/g,'&quot;')}"><span>${name}</span><span class="playlist-bank-mark" aria-hidden="true">✓</span></button>`).join('');
+      const bankStep=modal.querySelector('[data-playlist-step="3"]');
+      bankStep.querySelector('h2').textContent='Escolha uma ou mais playlists.';
+      bankStep.querySelector('p').textContent='Role a lista, marque as opções desejadas e continue.';
+      const bankActions=bankStep.querySelector('.request-actions');
+      bankActions.insertAdjacentHTML('beforeend','<button class="request-next" id="playlist-bank-next" type="button">Revisar playlists</button>');
       trigger.onclick=()=>{clear();document.querySelector('#request-modal').classList.remove('open');modal.classList.add('open');modal.setAttribute('aria-hidden','false');show(1);document.querySelector('#playlist-link-choice').focus();};
       document.querySelector('#playlist-close').onclick=close;modal.addEventListener('click',event=>{if(event.target===modal)close();});
       document.querySelector('#playlist-link-choice').onclick=()=>{show(2);document.querySelector('#playlist-link').focus();};
       document.querySelector('#playlist-bank-choice').onclick=()=>{show(3);document.querySelector('#playlist-bank-options button').focus();};
       modal.querySelectorAll('[data-playlist-back]').forEach(button=>button.onclick=()=>show(Number(button.dataset.playlistBack)));
       document.querySelector('#playlist-link-next').onclick=()=>{const value=document.querySelector('#playlist-link').value.trim();document.querySelector('#playlist-link-error').textContent=value?'':'Cole o link da playlist para continuar.';if(!value)return;request.source='Link Spotify';request.value=value;editStep=2;review();show(4);};
-      modal.querySelector('#playlist-bank-options').addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;modal.querySelectorAll('.playlist-bank button').forEach(item=>item.classList.remove('selected'));button.classList.add('selected');request.source='Banco WKG';request.value=button.dataset.playlistName;editStep=3;review();show(4);});
+      modal.querySelector('#playlist-bank-options').addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;button.classList.toggle('selected');bankStep.querySelector('p').textContent='Role a lista, marque as opções desejadas e continue.';});
+      document.querySelector('#playlist-bank-next').onclick=()=>{const selected=[...modal.querySelectorAll('.playlist-bank button.selected')].map(button=>button.dataset.playlistName);if(!selected.length){const note=bankStep.querySelector('p');note.textContent='Selecione pelo menos uma playlist para continuar.';return;}request.source='Banco WKG';request.value=selected;editStep=3;review();show(4);};
       document.querySelector('#playlist-correct').onclick=()=>show(editStep);
       document.querySelector('#playlist-send').onclick=()=>show(5);
       document.querySelector('#playlist-restart').onclick=()=>{clear();show(1);};
