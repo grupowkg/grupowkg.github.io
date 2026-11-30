@@ -31,6 +31,13 @@
       document.querySelector('.copy').textContent='Insira chamadas, música, anúncios e muito mais. Tudo em uma experiência de áudio com a identidade da sua empresa.';
       const modal=document.querySelector('#request-modal'), trigger=document.querySelector('#request-pilot'), close=document.querySelector('#request-close'), summary=document.querySelector('#request-summary'), steps=[...document.querySelectorAll('.request-step')];
       const recording={};
+      const centralPhone='5519992504157';
+      const centralStep=document.createElement('div');
+      centralStep.className='request-step';
+      centralStep.dataset.requestStep='9';
+      centralStep.innerHTML='<p class="request-kicker">CENTRAL DE ATENDIMENTO</p><h2 id="central-title">Fale com a central.</h2><p id="central-copy">Para este assunto, fale diretamente com nossa central de atendimento.</p><div class="request-actions"><a class="request-next" id="central-whatsapp" target="_blank" rel="noopener">Falar pelo WhatsApp</a><button class="request-back" id="central-back" type="button">Voltar</button></div>';
+      modal.querySelector('.request-dialog').append(centralStep);
+      steps.push(centralStep);
       const showStep=step=>steps.forEach(item=>item.classList.toggle('active',Number(item.dataset.requestStep)===step));
       const clearRecording=()=>{Object.keys(recording).forEach(key=>delete recording[key]);document.querySelector('#recording-text').value='';document.querySelector('#recording-period').value='';document.querySelector('#recording-frequency').value='';document.querySelectorAll('.request-error').forEach(item=>item.textContent='');};
       const closeModal=()=>{modal.classList.remove('open');modal.setAttribute('aria-hidden','true');clearRecording();trigger.focus();};
@@ -39,7 +46,8 @@
       trigger.onclick=()=>{clearRecording();modal.classList.add('open');modal.setAttribute('aria-hidden','false');showStep(1);modal.querySelector('.request-option').focus();};
       close.onclick=closeModal; modal.addEventListener('click',event=>{if(event.target===modal)closeModal();});
       document.addEventListener('keydown',event=>{if(event.key==='Escape'&&modal.classList.contains('open'))closeModal();});
-      document.querySelectorAll('.request-option').forEach(button=>button.onclick=()=>{if(button.dataset.requestType==='Solicitar Gravação'){showStep(2);document.querySelector('#recording-text').focus();return;}summary.textContent=button.dataset.requestType;showStep(7);});
+      document.querySelectorAll('.request-option').forEach(button=>button.onclick=()=>{const type=button.dataset.requestType;if(type==='Solicitar Gravação'){showStep(2);document.querySelector('#recording-text').focus();return;}if(type==='Financeiro'||type==='Suporte Técnico'){const subject=type==='Financeiro'?'financeiro':'suporte técnico';document.querySelector('#central-title').textContent=type==='Financeiro'?'Assuntos financeiros.':'Suporte técnico.';document.querySelector('#central-copy').textContent=`Para assuntos relacionados a ${subject}, fale diretamente na central de atendimento.`;document.querySelector('#central-whatsapp').href=`https://wa.me/${centralPhone}?text=${encodeURIComponent(`Venho do player da minha rádio e desejo falar com o time ${subject}.`)}`;showStep(9);document.querySelector('#central-whatsapp').focus();return;}if(type==='Mudança de playlist'){summary.textContent=type;showStep(7);return;}summary.textContent=type;showStep(7);});
+      document.querySelector('#central-back').onclick=()=>showStep(1);
       document.querySelectorAll('[data-request-back]').forEach(button=>button.onclick=()=>{const step=Number(button.dataset.requestBack);showStep(step);if(step===2)document.querySelector('#recording-text').focus();if(step===4)document.querySelector('#recording-period').focus();});
       document.querySelector('#recording-text-next').onclick=()=>{const field=document.querySelector('#recording-text'),value=requireValue(field,document.querySelector('#recording-text-error'));if(!value)return;recording.text=value;showStep(3);document.querySelector('[data-text-adjustment="Sim"]').focus();};
       document.querySelectorAll('[data-text-adjustment]').forEach(button=>button.onclick=()=>{recording.adjustment=button.dataset.textAdjustment;showStep(4);document.querySelector('#recording-period').focus();});
