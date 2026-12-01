@@ -11,7 +11,7 @@
         clientKey: "wkg-play-market",
         stationSlug: "wkg_play_market",
         origin: "https://radios.wkgplay.com.br",
-        externalStreamUrl: "https://media-ice.musicradio.com/CapitalMP3",
+        externalStreamUrl: "https://radio.musicradio.ai/listen/music_radio_pop/radio.mp3",
         externalStationName: "WKG Play Market",
         externalSongName: "Pop internacional — programação provisória"
       };
@@ -19,7 +19,7 @@
         if (!response.ok) throw new Error("player-base");
         return response.text();
       }).then(page => {
-        const externalNowPlaying = '<script>window.fetch=((nativeFetch)=>((input,init)=>{const url=typeof input==="string"?input:input&&input.url||"";if(url.includes("/api/nowplaying/wkg_play_market")){return Promise.resolve(new Response(JSON.stringify({station:{name:"WKG Play Market",listen_url:"https://media-ice.musicradio.com/CapitalMP3"},now_playing:{song:{text:"Pop internacional — programação provisória"}},song_history:[]}),{status:200,headers:{"Content-Type":"application/json"}}))}return nativeFetch(input,init)}))(window.fetch.bind(window));<\/script>';
+        const externalNowPlaying = '<script>window.fetch=((nativeFetch)=>((input,init)=>{const url=typeof input==="string"?input:input&&input.url||"";if(url.includes("/api/nowplaying/wkg_play_market")){return Promise.resolve(new Response(JSON.stringify({station:{name:"WKG Play Market",listen_url:"https://radio.musicradio.ai/listen/music_radio_pop/radio.mp3"},now_playing:{song:{text:"Pop internacional — programação provisória"}},song_history:[]}),{status:200,headers:{"Content-Type":"application/json"}}))}return nativeFetch(input,init)}))(window.fetch.bind(window));<\/script>';
         document.open();
         document.write(page.replace("<head>", '<head><base href="/">' + externalNowPlaying));
         document.close();

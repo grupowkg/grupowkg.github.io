@@ -8,9 +8,10 @@
     "external_stream_url": null
   },
   "temporary_source": {
-    "name": "Record Workout",
-    "stream_url": "https://radiorecord.hostingradio.ru/workout96.aacp",
-    "format": "AAC",
+    "name": "Music Radio Fitness",
+    "stream_url": "https://radio.musicradio.ai/listen/music_radio_fitness/radio.mp3",
+    "format": "MP3",
+    "programming": "Música contínua sem apresentadores",
     "activation": "only if the WKG Now Playing endpoint is unavailable"
   },
   "rollback": "Remove externalStreamUrl and related display fields from wkg-play-fitness/index.html; retain the origin and station_slug."

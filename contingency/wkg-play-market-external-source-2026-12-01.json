@@ -8,10 +8,10 @@
     "external_stream_url": null
   },
   "temporary_source": {
-    "name": "Capital",
-    "format": "MP3 128 kbps",
-    "stream_url": "https://media-ice.musicradio.com/CapitalMP3",
-    "programming": "Pop internacional",
+    "name": "Music Radio Pop",
+    "format": "MP3",
+    "stream_url": "https://radio.musicradio.ai/listen/music_radio_pop/radio.mp3",
+    "programming": "Pop internacional contínuo, sem apresentadores",
     "activation": "immediate while Verone is unavailable"
   },
   "rollback": "Remove the wkg-play-market wrapper or its external stream configuration after Verone recovery is validated."
