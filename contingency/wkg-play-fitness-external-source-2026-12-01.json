@@ -1,0 +1,17 @@
+{
+  "kind": "wkg_play_fitness_external_audio_contingency",
+  "created_at": "2026-12-01",
+  "scope": "/wkg-play-fitness/ only",
+  "previous": {
+    "origin": "https://radios.wkgplay.com.br",
+    "station_slug": "wkg_play_fitness",
+    "external_stream_url": null
+  },
+  "temporary_source": {
+    "name": "Record Workout",
+    "stream_url": "https://radiorecord.hostingradio.ru/workout96.aacp",
+    "format": "AAC",
+    "activation": "only if the WKG Now Playing endpoint is unavailable"
+  },
+  "rollback": "Remove externalStreamUrl and related display fields from wkg-play-fitness/index.html; retain the origin and station_slug."
+}
