@@ -1,0 +1,18 @@
+{
+  "kind": "wkg_play_market_external_audio_contingency",
+  "created_at": "2026-12-01",
+  "scope": "/wkg-play-market/ only",
+  "previous": {
+    "origin": "https://radios.wkgplay.com.br",
+    "station_slug": "wkg_play_market",
+    "external_stream_url": null
+  },
+  "temporary_source": {
+    "name": "Capital",
+    "format": "MP3 128 kbps",
+    "stream_url": "https://media-ice.musicradio.com/CapitalMP3",
+    "programming": "Pop internacional",
+    "activation": "immediate while Verone is unavailable"
+  },
+  "rollback": "Remove the wkg-play-market wrapper or its external stream configuration after Verone recovery is validated."
+}
