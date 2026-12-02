@@ -31,9 +31,8 @@
       document.querySelector('.main h1').remove();
       const promo=document.createElement('section');
       promo.className='promo-banner';
-      promo.innerHTML='<p class="promo-kicker">ESPAÇO PARA AVISOS</p><h1>Comunicação que acompanha sua rádio.</h1><p>Esta faixa pode divulgar campanhas, novidades e comunicados da WKG Play com um botão de ação.</p><a class="promo-cta" id="promo-whatsapp" target="_blank" rel="noopener">Falar com a WKG Play →</a>';
+      promo.innerHTML='<p class="promo-kicker">ESPAÇO PARA AVISOS</p><h1>Comunicação que acompanha sua rádio.</h1><p>Esta faixa pode divulgar campanhas, novidades e comunicados da WKG Play.</p>';
       document.querySelector('.copy').replaceWith(promo);
-      document.querySelector('#promo-whatsapp').href=`https://wa.me/${centralPhone}?text=${encodeURIComponent('Venho do player da minha rádio e gostaria de falar com a WKG Play.')}`;
       const modal=document.querySelector('#request-modal'), trigger=document.querySelector('#request-pilot'), close=document.querySelector('#request-close'), summary=document.querySelector('#request-summary'), steps=[...document.querySelectorAll('.request-step')];
       const recording={};
       const showStep=step=>steps.forEach(item=>item.classList.toggle('active',Number(item.dataset.requestStep)===step));
