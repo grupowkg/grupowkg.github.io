@@ -25,7 +25,7 @@
       'placidio-team-jiu-jitsu':'placidio_team_jiu-jitsu'
     };
     const stationSlug = explicitPlayerConfig.stationSlug || stationMap[clientKey] || clientKey.replace(/-/g,'_');
-    const requestPilot = clientKey === 'wkg-play-fitness';
+    const requestPilot = explicitPlayerConfig.requestLayout === true;
     if (requestPilot) {
       document.body.classList.add('fitness-request-pilot');
       const centralPhone='5519992504157';
