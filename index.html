@@ -32,7 +32,10 @@
       document.querySelector('.main h1').remove();
       const promo=document.createElement('section');
       promo.className='promo-banner';
-      promo.innerHTML='<p class="promo-kicker">ESPAÇO PARA AVISOS</p><h1>Comunicação que acompanha sua rádio.</h1><p>Esta faixa pode divulgar campanhas, novidades e comunicados da WKG Play.</p>';
+      const noticeCampaign=explicitPlayerConfig.noticeCampaign||'';
+      promo.innerHTML=noticeCampaign==='request-launch'
+        ? '<p class="promo-kicker">NOVIDADE NO SEU PLAYER</p><h1>Um novo jeito de cuidar da sua rádio.</h1><p>Conheça o botão <strong>Solicitar alteração</strong> abaixo e veja as opções disponíveis para a sua programação.</p>'
+        : '<p class="promo-kicker">ESPAÇO PARA AVISOS</p><h1>Comunicação que acompanha sua rádio.</h1><p>Esta faixa pode divulgar campanhas, novidades e comunicados da WKG Play.</p>';
       document.querySelector('.copy').replaceWith(promo);
       const modal=document.querySelector('#request-modal'), trigger=document.querySelector('#request-pilot'), close=document.querySelector('#request-close'), summary=document.querySelector('#request-summary'), steps=[...document.querySelectorAll('.request-step')];
       const recording={};
