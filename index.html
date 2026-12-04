@@ -28,7 +28,7 @@
     const requestEndpoint='https://usvhihmcmmuvqrhievnl.supabase.co/functions/v1/submit-player-request';
     const requestAnonKey='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVzdmhpaG1jbW11dnFyaGlldm5sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMjM4MDEsImV4cCI6MjExMTc5OTgwMX0.1pL7Z5-M2HGFzq0-OXYDoWWJKG43bl3hATGdXVh0CO4';
     const submitPlayerRequest=async({requestType,message})=>{
-      const response=await fetch(requestEndpoint,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${requestAnonKey}`,'apikey':requestAnonKey},body:JSON.stringify({radio_slug:stationSlug,request_type:requestType,message,source_url:`${location.origin}${location.pathname}`})});
+      const response=await fetch(requestEndpoint,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${requestAnonKey}`,'apikey':requestAnonKey},body:JSON.stringify({radio_slug:clientKey,request_type:requestType,message,source_url:`${location.origin}${location.pathname}`})});
       let payload={};try{payload=await response.json();}catch{}
       if(!response.ok)throw new Error(payload?.error||'Não foi possível enviar agora. Tente novamente.');
       return payload;
