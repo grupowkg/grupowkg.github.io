@@ -27,12 +27,6 @@
     const stationSlug = explicitPlayerConfig.stationSlug || stationMap[clientKey] || clientKey.replace(/-/g,'_');
     const requestEndpoint='https://usvhihmcmmuvqrhievnl.supabase.co/functions/v1/submit-player-request';
     const requestAnonKey='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVzdmhpaG1jbW11dnFyaGlldm5sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMjM4MDEsImV4cCI6MjExMTc5OTgwMX0.1pL7Z5-M2HGFzq0-OXYDoWWJKG43bl3hATGdXVh0CO4';
-    const centralPhone='5519992504157';
-    const useWhatsAppPilot=clientKey==='wkg-play-fitness';
-    const sendToCentral=message=>{
-      const context=`Solicitação enviada pelo player\nRádio: ${clientKey}\nLink: ${location.origin}${location.pathname}\n\n${message}`;
-      location.href=`https://wa.me/${centralPhone}?text=${encodeURIComponent(context)}`;
-    };
     const submitPlayerRequest=async({requestType,message})=>{
       const response=await fetch(requestEndpoint,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${requestAnonKey}`,'apikey':requestAnonKey},body:JSON.stringify({radio_slug:clientKey,request_type:requestType,message,source_url:`${location.origin}${location.pathname}`})});
       let payload={};try{payload=await response.json();}catch{}
@@ -42,6 +36,7 @@
     const requestPilot = explicitPlayerConfig.requestLayout === true;
     if (requestPilot) {
       document.body.classList.add('fitness-request-pilot');
+      const centralPhone='5519992504157';
       document.querySelector('.main h1').remove();
       const promo=document.createElement('section');
       promo.className='promo-banner';
@@ -68,7 +63,7 @@
       document.querySelector('#recording-period-next').onclick=()=>{const field=document.querySelector('#recording-period'),value=requireValue(field,document.querySelector('#recording-period-error'));if(!value)return;recording.period=value;showStep(5);document.querySelector('#recording-frequency').focus();};
       document.querySelector('#recording-frequency-next').onclick=()=>{const field=document.querySelector('#recording-frequency'),value=requireValue(field,document.querySelector('#recording-frequency-error'));if(!value)return;recording.frequency=value;renderReview();showStep(6);};
       document.querySelector('#request-correct').onclick=()=>{showStep(5);document.querySelector('#recording-frequency').focus();};
-      document.querySelector('#request-send').onclick=async()=>{const button=document.querySelector('#request-send');const message=`Solicitação de gravação\n\nTexto: ${recording.text}\n\nAutoriza ajuste de texto: ${recording.adjustment}\n\nPrazo de veiculação: ${recording.period}\n\nFrequência: ${recording.frequency}`;if(message.length>3000){document.querySelector('#recording-frequency-error').textContent='A solicitação excedeu o limite permitido. Reduza os campos preenchidos.';showStep(5);return;}if(useWhatsAppPilot){sendToCentral(message);return;}button.disabled=true;button.textContent='Enviando…';try{const result=await submitPlayerRequest({requestType:'solicitacao',message});const detail=document.querySelector('[data-request-step="8"] .request-summary');detail.textContent=`Protocolo: ${result.id}. A equipe responsável dará sequência ao atendimento.`;showStep(8);document.querySelector('#request-restart').focus();}catch(error){document.querySelector('#recording-frequency-error').textContent=error.message;showStep(5);}finally{button.disabled=false;button.textContent='Enviar solicitação';}};
+      document.querySelector('#request-send').onclick=async()=>{const button=document.querySelector('#request-send');const message=`Solicitação de gravação\n\nTexto: ${recording.text}\n\nAutoriza ajuste de texto: ${recording.adjustment}\n\nPrazo de veiculação: ${recording.period}\n\nFrequência: ${recording.frequency}`;if(message.length>3000){document.querySelector('#recording-frequency-error').textContent='A solicitação excedeu o limite permitido. Reduza os campos preenchidos.';showStep(5);return;}button.disabled=true;button.textContent='Enviando…';try{const result=await submitPlayerRequest({requestType:'solicitacao',message});const detail=document.querySelector('[data-request-step="8"] .request-summary');detail.textContent=`Protocolo: ${result.id}. A equipe responsável dará sequência ao atendimento.`;showStep(8);document.querySelector('#request-restart').focus();}catch(error){document.querySelector('#recording-frequency-error').textContent=error.message;showStep(5);}finally{button.disabled=false;button.textContent='Enviar solicitação';}};
       document.querySelector('#request-restart').onclick=()=>{clearRecording();showStep(1);};
       document.querySelector('#request-restart-other').onclick=()=>showStep(1);
     }
