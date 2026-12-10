@@ -13,9 +13,8 @@
         origin: 'https://radios.wkgplay.com.br',
         requestLayout: true,
         noticeCampaign: "request-launch",
-        externalStreamUrl: 'https://radio.musicradio.ai/listen/music_radio_fitness/radio.mp3',
-        externalStationName: 'WKG Play Fitness',
-        externalSongName: 'Programação fitness provisória',
+        stationId: 42,
+        skipEndpoint: 'https://usvhihmcmmuvqrhievnl.supabase.co/functions/v1/skip-player-track',
         backgroundAudioPilot: true,
         manifestPath: "/wkg-play-fitness/manifest.webmanifest",
         serviceWorkerPath: "/wkg-play-fitness/service-worker.js"
@@ -24,9 +23,8 @@
         if (!response.ok) throw new Error('player-base');
         return response.text();
       }).then(page => {
-        const externalNowPlaying = '<script>window.fetch=((nativeFetch)=>((input,init)=>{const url=typeof input==="string"?input:input&&input.url||"";if(url.includes("/api/nowplaying/wkg_play_fitness")){return Promise.resolve(new Response(JSON.stringify({station:{name:"WKG Play Fitness",listen_url:"https://radio.musicradio.ai/listen/music_radio_fitness/radio.mp3"},now_playing:{song:{text:"Programação fitness provisória"}},song_history:[]}),{status:200,headers:{"Content-Type":"application/json"}}))}return nativeFetch(input,init)}))(window.fetch.bind(window));<\/script>';
         document.open();
-        document.write(page.replace('<head>', '<head><base href="/">' + externalNowPlaying));
+        document.write(page.replace('<head>', '<head><base href="/">'));
         document.close();
       }).catch(() => {
         document.body.textContent = 'Player indisponível. Tente novamente mais tarde.';
