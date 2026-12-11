@@ -30,6 +30,15 @@ const findAudio = (value: unknown): string | null => {
   return null;
 };
 
+const isMp3 = (encoded: string) => {
+  try {
+    const header = atob(encoded.slice(0, 24));
+    return header.startsWith('ID3') || (header.charCodeAt(0) === 0xff && (header.charCodeAt(1) & 0xe0) === 0xe0);
+  } catch {
+    return false;
+  }
+};
+
 const decodeWave = (encoded: string) => {
   try {
     const bytes = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
@@ -126,7 +135,7 @@ Deno.serve(async (request) => {
       body: JSON.stringify({
         model: 'gemini-3.8-flash-tts',
         input: [{ type: 'user_input', content: [{ type: 'text', text, annotations: [{ type: 'speech_metadata', style: voices[voice].style }] }] }],
-        response_format: { type: 'audio' },
+        response_format: { type: 'audio', mime_type: 'audio/mp3' },
         generation_config: { speech_config: [{ voice: voices[voice].id }] },
       }),
       signal: AbortSignal.timeout(30000),
@@ -135,10 +144,8 @@ Deno.serve(async (request) => {
       console.error('gemini_tts_status', tts.status);
       return reply(503, { error: 'Não foi possível gerar a locução agora.' });
     }
-    const audio = findAudio(await tts.json());
-    const wave = audio ? decodeWave(audio) : null;
-    const mp3 = wave ? encodeMp3(wave) : null;
-    if (!mp3) return reply(503, { error: 'A locução não passou na validação de áudio.' });
+    const mp3 = findAudio(await tts.json());
+    if (!mp3 || !isMp3(mp3)) return reply(503, { error: 'A locução não passou na validação de áudio.' });
 
     const fileName = `instant-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.mp3`;
     const relativePath = `00 - Spots Clientes/Locucoes Instantaneas Fitness/${fileName}`;
