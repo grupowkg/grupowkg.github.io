@@ -116,6 +116,13 @@ const stations: Record<string, { id: number; name: string; mediaPath: string; up
     uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Belo Gym',
     playlistId: 1412,
   },
+  'level-up': {
+    id: 20,
+    name: 'Level Up',
+    mediaPath: '/var/azuracast/stations/wkg_play/media',
+    uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Level Up',
+    playlistId: 1413,
+  },
   movimento: {
     id: 28,
     name: 'Movimento',

@@ -2,7 +2,7 @@ const origin='https://player.wkgplay.com.br';
 const cors={'access-control-allow-origin':origin,'access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'content-type','vary':'Origin','cache-control':'no-store'};
 const reply=(status:number,data:unknown)=>Response.json(data,{status,headers:cors});
 let lastSkipAt=0;
-const stations: Record<string, number>={'wkg-play-fitness':42,tecfit:137,'ad-fintess':3,vidativa:41,atittude:68,'ct-ruy-bouchardet':9,'dark-gym':10,endurance:63,'fenix-academia':89,'greyce-clinica-de-performance':58,'house-fitness':13,khiper:18,'lets-prime':19,'belo-gym':127,movimento:28,'iron-pagani':108};
+const stations: Record<string, number>={'wkg-play-fitness':42,tecfit:137,'ad-fintess':3,vidativa:41,atittude:68,'ct-ruy-bouchardet':9,'dark-gym':10,endurance:63,'fenix-academia':89,'greyce-clinica-de-performance':58,'house-fitness':13,khiper:18,'lets-prime':19,'belo-gym':127,'level-up':20,movimento:28,'iron-pagani':108};
 
 Deno.serve(async request=>{
   if(request.headers.get('origin')!==origin) return new Response(null,{status:403,headers:{vary:'Origin'}});
