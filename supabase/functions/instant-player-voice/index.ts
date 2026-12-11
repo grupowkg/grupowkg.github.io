@@ -76,6 +76,21 @@ const bytesToBase64 = (bytes: Uint8Array) => {
   return btoa(value);
 };
 
+const stripId3 = (encoded: string) => {
+  try {
+    const bytes = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
+    let offset = 0;
+    if (String.fromCharCode(...bytes.slice(0, 3)) === 'ID3' && bytes.length >= 10) {
+      offset = 10 + ((bytes[6] & 0x7f) << 21) + ((bytes[7] & 0x7f) << 14) + ((bytes[8] & 0x7f) << 7) + (bytes[9] & 0x7f);
+    }
+    const audio = bytes.slice(offset);
+    if (audio.length < 1000 || audio[0] !== 0xff || (audio[1] & 0xe0) !== 0xe0) return null;
+    return bytesToBase64(audio);
+  } catch {
+    return null;
+  }
+};
+
 const encodeMp3 = (wave: NonNullable<ReturnType<typeof decodeWave>>) => {
   const targetRate = 48000;
   const targetFrames = Math.max(1, Math.round(wave.frameCount * targetRate / wave.sampleRate));
@@ -144,8 +159,9 @@ Deno.serve(async (request) => {
       console.error('gemini_tts_status', tts.status);
       return reply(503, { error: 'Não foi possível gerar a locução agora.' });
     }
-    const mp3 = findAudio(await tts.json());
-    if (!mp3 || !isMp3(mp3)) return reply(503, { error: 'A locução não passou na validação de áudio.' });
+    const rawAudio = findAudio(await tts.json());
+    const mp3 = rawAudio && isMp3(rawAudio) ? stripId3(rawAudio) : null;
+    if (!mp3) return reply(503, { error: 'A locução não passou na validação de áudio.' });
 
     const fileName = `instant-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.mp3`;
     const relativePath = `00 - Spots Clientes/Locucoes Instantaneas Fitness/${fileName}`;
