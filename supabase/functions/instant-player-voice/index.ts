@@ -53,6 +53,13 @@ const stations: Record<string, { id: number; name: string; mediaPath: string; up
     uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Atittude',
     playlistId: 1402,
   },
+  'ct-ruy-bouchardet': {
+    id: 9,
+    name: 'CT Ruy Bouchardet',
+    mediaPath: '/var/azuracast/stations/wkg_play/media',
+    uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas CT Ruy Bouchardet',
+    playlistId: 1403,
+  },
   movimento: {
     id: 28,
     name: 'Movimento',
