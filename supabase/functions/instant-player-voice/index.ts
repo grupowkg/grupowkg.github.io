@@ -161,4 +161,10 @@ Deno.serve(async (request) => {
     return reply(503, { error: 'Locução temporariamente indisponível.' });
   }
 });
+import Lame from 'npm:lamejs/src/js/Lame.js';
+import MPEGMode from 'npm:lamejs/src/js/MPEGMode.js';
 import lamejs from 'npm:lamejs';
+
+// The package is CommonJS and references these two constructors as globals.
+// Deno isolates modules, so expose them before Mp3Encoder is instantiated.
+Object.assign(globalThis, { Lame, MPEGMode });
