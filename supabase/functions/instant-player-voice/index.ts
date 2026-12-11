@@ -130,6 +130,13 @@ const stations: Record<string, { id: number; name: string; mediaPath: string; up
     uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Nova Fitness',
     playlistId: 1414,
   },
+  stetica: {
+    id: 34,
+    name: 'Stetica',
+    mediaPath: '/var/azuracast/stations/wkg_play/media',
+    uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Stetica',
+    playlistId: 1415,
+  },
   movimento: {
     id: 28,
     name: 'Movimento',
