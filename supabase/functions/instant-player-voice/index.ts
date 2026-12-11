@@ -74,6 +74,13 @@ const stations: Record<string, { id: number; name: string; mediaPath: string; up
     uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Endurance',
     playlistId: 1405,
   },
+  'fenix-academia': {
+    id: 89,
+    name: 'Fenix Academia',
+    mediaPath: '/var/azuracast/stations/wkg_play/media',
+    uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Fenix Academia',
+    playlistId: 1406,
+  },
   movimento: {
     id: 28,
     name: 'Movimento',
