@@ -75,6 +75,13 @@ const bytesToBase64 = (bytes: Uint8Array) => {
   for (let offset = 0; offset < bytes.length; offset += 0x8000) value += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
   return btoa(value);
 };
+const encodeWav48 = (wave: NonNullable<ReturnType<typeof decodeWave>>) => {
+  const rate=48000, frames=Math.max(1,Math.round(wave.frameCount*rate/wave.sampleRate)), bytes=new Uint8Array(44+frames*4), view=new DataView(bytes.buffer);
+  ['RIFF','WAVE','fmt ','data'].forEach((text,index)=>{const at=[0,8,12,36][index];for(let i=0;i<4;i++)bytes[at+i]=text.charCodeAt(i)});
+  view.setUint32(4,bytes.length-8,true);view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,2,true);view.setUint32(24,rate,true);view.setUint32(28,rate*4,true);view.setUint16(32,4,true);view.setUint16(34,16,true);view.setUint32(40,frames*4,true);
+  for(let i=0;i<frames;i++){const p=i*wave.sampleRate/rate,a=Math.min(wave.frameCount-1,Math.floor(p)),b=Math.min(wave.frameCount-1,a+1),f=p-a,s=(c:number)=>Math.round(wave.samples[a*wave.channels+c]+(wave.samples[b*wave.channels+c]-wave.samples[a*wave.channels+c])*f),left=s(0),right=wave.channels===2?s(1):left;view.setInt16(44+i*4,left,true);view.setInt16(46+i*4,right,true)}
+  return bytesToBase64(bytes);
+};
 
 const stripId3 = (encoded: string) => {
   try {
@@ -150,7 +157,7 @@ Deno.serve(async (request) => {
       body: JSON.stringify({
         model: 'gemini-3.8-flash-tts',
         input: [{ type: 'user_input', content: [{ type: 'text', text, annotations: [{ type: 'speech_metadata', style: voices[voice].style }] }] }],
-        response_format: { type: 'audio', mime_type: 'audio/mp3' },
+        response_format: { type: 'audio', mime_type: 'audio/wav' },
         generation_config: { speech_config: [{ voice: voices[voice].id }] },
       }),
       signal: AbortSignal.timeout(30000),
@@ -160,15 +167,16 @@ Deno.serve(async (request) => {
       return reply(503, { error: 'Não foi possível gerar a locução agora.' });
     }
     const rawAudio = findAudio(await tts.json());
-    const mp3 = rawAudio && isMp3(rawAudio) ? stripId3(rawAudio) : null;
-    if (!mp3) return reply(503, { error: 'A locução não passou na validação de áudio.' });
+    const wave = rawAudio ? decodeWave(rawAudio) : null;
+    const audio = wave ? encodeWav48(wave) : null;
+    if (!audio) return reply(503, { error: 'A locução não passou na validação de áudio.' });
 
-    const fileName = `instant-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.mp3`;
+    const fileName = `instant-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.wav`;
     const relativePath = `00 - Spots Clientes/Locucoes Instantaneas Fitness/${fileName}`;
     const upload = await fetch(`${azuraBase}/api/station/42/files`, {
       method: 'POST',
       headers: { authorization: `Bearer ${azuraKey}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ path: relativePath, file: mp3 }),
+      body: JSON.stringify({ path: relativePath, file: audio }),
       signal: AbortSignal.timeout(30000),
     });
     if (!upload.ok) {
