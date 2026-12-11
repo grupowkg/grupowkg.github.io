@@ -30,13 +30,64 @@ const findAudio = (value: unknown): string | null => {
   return null;
 };
 
-const isWave = (encoded: string) => {
+const decodeWave = (encoded: string) => {
   try {
-    const header = atob(encoded.slice(0, 24));
-    return header.slice(0, 4) === 'RIFF' && header.slice(8, 12) === 'WAVE';
+    const bytes = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (bytes.length < 44 || String.fromCharCode(...bytes.slice(0, 4)) !== 'RIFF' || String.fromCharCode(...bytes.slice(8, 12)) !== 'WAVE') return null;
+    let offset = 12, channels = 0, sampleRate = 0, bitsPerSample = 0, dataOffset = 0, dataLength = 0;
+    while (offset + 8 <= bytes.length) {
+      const id = String.fromCharCode(...bytes.slice(offset, offset + 4));
+      const length = view.getUint32(offset + 4, true);
+      const next = offset + 8 + length + (length % 2);
+      if (next > bytes.length) return null;
+      if (id === 'fmt ') {
+        if (length < 16 || view.getUint16(offset + 8, true) !== 1) return null;
+        channels = view.getUint16(offset + 10, true);
+        sampleRate = view.getUint32(offset + 12, true);
+        bitsPerSample = view.getUint16(offset + 22, true);
+      }
+      if (id === 'data') { dataOffset = offset + 8; dataLength = length; break; }
+      offset = next;
+    }
+    if (!dataOffset || !dataLength || ![1, 2].includes(channels) || bitsPerSample !== 16 || !sampleRate) return null;
+    const frameCount = Math.floor(dataLength / (channels * 2));
+    if (frameCount < 100) return null;
+    const samples = new Int16Array(frameCount * channels);
+    for (let index = 0; index < samples.length; index++) samples[index] = view.getInt16(dataOffset + index * 2, true);
+    return { channels, sampleRate, samples, frameCount };
   } catch {
-    return false;
+    return null;
   }
+};
+
+const bytesToBase64 = (bytes: Uint8Array) => {
+  let value = '';
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) value += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  return btoa(value);
+};
+
+const encodeMp3 = (wave: NonNullable<ReturnType<typeof decodeWave>>) => {
+  const left = new Int16Array(wave.frameCount);
+  const right = new Int16Array(wave.frameCount);
+  for (let frame = 0; frame < wave.frameCount; frame++) {
+    left[frame] = wave.samples[frame * wave.channels];
+    right[frame] = wave.channels === 2 ? wave.samples[frame * 2 + 1] : left[frame];
+  }
+  const encoder = new lamejs.Mp3Encoder(2, wave.sampleRate, 128);
+  const parts: Uint8Array[] = [];
+  for (let offset = 0; offset < wave.frameCount; offset += 1152) {
+    const encoded = encoder.encodeBuffer(left.subarray(offset, offset + 1152), right.subarray(offset, offset + 1152));
+    if (encoded.length) parts.push(new Uint8Array(encoded));
+  }
+  const finished = encoder.flush();
+  if (finished.length) parts.push(new Uint8Array(finished));
+  const size = parts.reduce((sum, part) => sum + part.length, 0);
+  if (size < 1000) return null;
+  const mp3 = new Uint8Array(size);
+  let offset = 0;
+  for (const part of parts) { mp3.set(part, offset); offset += part.length; }
+  return bytesToBase64(mp3);
 };
 
 Deno.serve(async (request) => {
@@ -74,14 +125,16 @@ Deno.serve(async (request) => {
       return reply(503, { error: 'Não foi possível gerar a locução agora.' });
     }
     const audio = findAudio(await tts.json());
-    if (!audio || !isWave(audio)) return reply(503, { error: 'A locução não passou na validação de áudio.' });
+    const wave = audio ? decodeWave(audio) : null;
+    const mp3 = wave ? encodeMp3(wave) : null;
+    if (!mp3) return reply(503, { error: 'A locução não passou na validação de áudio.' });
 
-    const fileName = `instant-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.wav`;
+    const fileName = `instant-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.mp3`;
     const relativePath = `00 - Spots Clientes/Locucoes Instantaneas Fitness/${fileName}`;
     const upload = await fetch(`${azuraBase}/api/station/42/files`, {
       method: 'POST',
       headers: { authorization: `Bearer ${azuraKey}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ path: relativePath, file: audio }),
+      body: JSON.stringify({ path: relativePath, file: mp3 }),
       signal: AbortSignal.timeout(30000),
     });
     if (!upload.ok) {
@@ -108,3 +161,4 @@ Deno.serve(async (request) => {
     return reply(503, { error: 'Locução temporariamente indisponível.' });
   }
 });
+import lamejs from 'npm:lamejs';
