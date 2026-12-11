@@ -81,6 +81,13 @@ const stations: Record<string, { id: number; name: string; mediaPath: string; up
     uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Fenix Academia',
     playlistId: 1406,
   },
+  'greyce-clinica-de-performance': {
+    id: 58,
+    name: 'Greyce Clinica de Performance',
+    mediaPath: '/var/azuracast/stations/wkg_play/media',
+    uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Greyce Clinica de Performance',
+    playlistId: 1407,
+  },
   movimento: {
     id: 28,
     name: 'Movimento',
