@@ -172,6 +172,13 @@ const stations: Record<string, { id: number; name: string; mediaPath: string; up
     uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas World Fitness',
     playlistId: 1420,
   },
+  'irece-fitness': {
+    id: 132,
+    name: 'Irece Fitness',
+    mediaPath: '/var/azuracast/stations/wkg_play/media',
+    uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Irece Fitness',
+    playlistId: 1421,
+  },
   movimento: {
     id: 28,
     name: 'Movimento',
