@@ -158,6 +158,13 @@ const stations: Record<string, { id: number; name: string; mediaPath: string; up
     uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Studio Fitness',
     playlistId: 1418,
   },
+  'total-fit': {
+    id: 39,
+    name: 'Total Fit',
+    mediaPath: '/var/azuracast/stations/wkg_play/media',
+    uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Total Fit',
+    playlistId: 1419,
+  },
   movimento: {
     id: 28,
     name: 'Movimento',
