@@ -68,13 +68,24 @@ const bytesToBase64 = (bytes: Uint8Array) => {
 };
 
 const encodeMp3 = (wave: NonNullable<ReturnType<typeof decodeWave>>) => {
-  const left = new Int16Array(wave.frameCount);
-  const right = new Int16Array(wave.frameCount);
-  for (let frame = 0; frame < wave.frameCount; frame++) {
-    left[frame] = wave.samples[frame * wave.channels];
-    right[frame] = wave.channels === 2 ? wave.samples[frame * 2 + 1] : left[frame];
+  const targetRate = 48000;
+  const targetFrames = Math.max(1, Math.round(wave.frameCount * targetRate / wave.sampleRate));
+  const left = new Int16Array(targetFrames);
+  const right = new Int16Array(targetFrames);
+  for (let frame = 0; frame < targetFrames; frame++) {
+    const source = frame * wave.sampleRate / targetRate;
+    const before = Math.min(wave.frameCount - 1, Math.floor(source));
+    const after = Math.min(wave.frameCount - 1, before + 1);
+    const ratio = source - before;
+    const sample = (channel: number) => {
+      const first = wave.samples[before * wave.channels + channel];
+      const second = wave.samples[after * wave.channels + channel];
+      return Math.round(first + (second - first) * ratio);
+    };
+    left[frame] = sample(0);
+    right[frame] = wave.channels === 2 ? sample(1) : left[frame];
   }
-  const encoder = new lamejs.Mp3Encoder(2, wave.sampleRate, 128);
+  const encoder = new lamejs.Mp3Encoder(2, targetRate, 128);
   const parts: Uint8Array[] = [];
   for (let offset = 0; offset < wave.frameCount; offset += 1152) {
     const encoded = encoder.encodeBuffer(left.subarray(offset, offset + 1152), right.subarray(offset, offset + 1152));
