@@ -12,7 +12,7 @@ Deno.serve(async request=>{
     if(body?.radio_slug!=='wkg-play-fitness'||body?.station_id!==42) return reply(400,{error:'invalid_request'});
     const azuraBase=Deno.env.get('AZURA_VERONE_BASE_URL'),azuraKey=Deno.env.get('AZURA_VERONE_API_KEY');
     if(!azuraBase||!azuraKey) return reply(503,{error:'temporarily_unavailable'});
-    if(Date.now()-lastSkipAt<60000) return reply(429,{error:'Aguarde um minuto para avançar novamente.'});
+    if(Date.now()-lastSkipAt<3000) return reply(429,{error:'Aguarde alguns segundos para avançar novamente.'});
     const skip=await fetch(azuraBase+'/api/station/42/backend/skip',{method:'POST',headers:{Authorization:'Bearer '+azuraKey},signal:AbortSignal.timeout(7000)});
     if(!skip.ok) { console.error('azura_skip_status',skip.status); return reply(503,{error:'Não foi possível avançar agora.'}); }
     lastSkipAt=Date.now();
