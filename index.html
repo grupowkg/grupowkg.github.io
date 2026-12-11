@@ -127,7 +127,8 @@
       skipButton.hidden=false;
       skipButton.onclick=async()=>{
         skipButton.disabled=true;
-        const original=skipButton.textContent;
+        const originalMarkup=skipButton.innerHTML;
+        const originalLabel=skipButton.getAttribute('aria-label');
         skipButton.textContent='Avançando…';
         try {
           const response=await fetch(explicitPlayerConfig.skipEndpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({radio_slug:clientKey,station_id:explicitPlayerConfig.stationId})});
@@ -136,7 +137,7 @@
           status.textContent='Próxima música solicitada para toda a rádio.';
           setTimeout(()=>updateStation({replaceStream:false}),2500);
         } catch(error) { status.textContent=error instanceof Error?error.message:'Não foi possível avançar agora.'; }
-        finally { setTimeout(()=>{skipButton.disabled=false;skipButton.textContent=original;},2500); }
+        finally { setTimeout(()=>{skipButton.disabled=false;skipButton.innerHTML=originalMarkup;skipButton.setAttribute('aria-label',originalLabel||'Avançar música');},2500); }
       };
     }
     audio.addEventListener('playing',()=>{reconnectAttempt=0;clearReconnectTimer();clearBufferTimer();updateButton(true);if(backgroundAudioPilot&&('mediaSession' in navigator)) navigator.mediaSession.playbackState='playing'});
