@@ -39,7 +39,7 @@ const stations: Record<string, { id: number; name: string; mediaPath: string; up
     uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Movimento',
     playlistId: 1398,
   },
-  airon_pagani: {
+  'iron-pagani': {
     id: 108,
     name: 'Iron Pagani',
     mediaPath: '/var/azuracast/stations/wkg_play/media',
