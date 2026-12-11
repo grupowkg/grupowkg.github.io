@@ -39,6 +39,13 @@ const stations: Record<string, { id: number; name: string; mediaPath: string; up
     uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas AD Fintess',
     playlistId: 1400,
   },
+  vidativa: {
+    id: 41,
+    name: 'Vidativa',
+    mediaPath: '/var/azuracast/stations/wkg_play/media',
+    uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Vidativa',
+    playlistId: 1401,
+  },
   movimento: {
     id: 28,
     name: 'Movimento',
