@@ -102,6 +102,13 @@ const stations: Record<string, { id: number; name: string; mediaPath: string; up
     uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Khiper',
     playlistId: 1409,
   },
+  'lets-prime': {
+    id: 19,
+    name: 'Lets Prime',
+    mediaPath: '/var/azuracast/stations/wkg_play/media',
+    uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Lets Prime',
+    playlistId: 1410,
+  },
   movimento: {
     id: 28,
     name: 'Movimento',
