@@ -144,6 +144,13 @@ const stations: Record<string, { id: number; name: string; mediaPath: string; up
     uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Studio Dez',
     playlistId: 1416,
   },
+  'espaco-fitness': {
+    id: 12,
+    name: 'Espaco Fitness',
+    mediaPath: '/var/azuracast/stations/wkg_play/media',
+    uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Espaco Fitness',
+    playlistId: 1417,
+  },
   movimento: {
     id: 28,
     name: 'Movimento',
