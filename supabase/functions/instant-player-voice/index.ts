@@ -32,6 +32,13 @@ const stations: Record<string, { id: number; name: string; mediaPath: string; up
     uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Tecfit',
     playlistId: 1383,
   },
+  'ad-fintess': {
+    id: 3,
+    name: 'AD Fintess',
+    mediaPath: '/var/azuracast/stations/wkg_play/media',
+    uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas AD Fintess',
+    playlistId: 1400,
+  },
   movimento: {
     id: 28,
     name: 'Movimento',
