@@ -17,6 +17,22 @@ const voices: Record<string, { id: string; style: string }> = {
     style: 'Fale em português brasileiro, com voz feminina clara, energética e convidativa. Faça uma locução curta de academia, sem música e sem efeitos.',
   },
 };
+const stations: Record<string, { id: number; name: string; mediaPath: string; uploadFolder: string; playlistId: number }> = {
+  'wkg-play-fitness': {
+    id: 42,
+    name: 'WKG Play Fitness',
+    mediaPath: '/var/azuracast/stations/wkg_play/media',
+    uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Fitness',
+    playlistId: 1382,
+  },
+  tecfit: {
+    id: 137,
+    name: 'Tecfit',
+    mediaPath: '/var/azuracast/stations/wkg_play/media',
+    uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Tecfit',
+    playlistId: 1383,
+  },
+};
 let lastRequestAt = 0;
 
 const findAudio = (value: unknown): string | null => {
@@ -141,7 +157,8 @@ Deno.serve(async (request) => {
     const body = await request.json();
     const text = typeof body?.text === 'string' ? body.text.trim() : '';
     const voice = typeof body?.voice === 'string' ? body.voice.toLowerCase() : '';
-    if (body?.radio_slug !== 'wkg-play-fitness' || body?.station_id !== 42 || !voices[voice] || text.length < 3 || text.length > 500) {
+    const station = typeof body?.radio_slug === 'string' ? stations[body.radio_slug] : undefined;
+    if (!station || body?.station_id !== station.id || !voices[voice] || text.length < 3 || text.length > 500) {
       return reply(400, { error: 'Dados inválidos para a locução instantânea.' });
     }
     if (Date.now() - lastRequestAt < 10000) return reply(429, { error: 'Aguarde alguns segundos antes de enviar outra locução.' });
@@ -172,8 +189,8 @@ Deno.serve(async (request) => {
     if (!audio) return reply(503, { error: 'A locução não passou na validação de áudio.' });
 
     const fileName = `instant-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.wav`;
-    const relativePath = `00 - Spots Clientes/Locucoes Instantaneas Fitness/${fileName}`;
-    const upload = await fetch(`${azuraBase}/api/station/42/files`, {
+    const relativePath = `${station.uploadFolder}/${fileName}`;
+    const upload = await fetch(`${azuraBase}/api/station/${station.id}/files`, {
       method: 'POST',
       headers: { authorization: `Bearer ${azuraKey}`, 'content-type': 'application/json' },
       body: JSON.stringify({ path: relativePath, file: audio }),
@@ -186,10 +203,10 @@ Deno.serve(async (request) => {
     const uploaded = await upload.json();
     const mediaId = Number(uploaded?.id);
     if (!Number.isInteger(mediaId)) return reply(503, { error: 'A mídia da locução não foi identificada.' });
-    const bind = await fetch(`${azuraBase}/api/station/42/file/${mediaId}`, {
+    const bind = await fetch(`${azuraBase}/api/station/${station.id}/file/${mediaId}`, {
       method: 'PUT',
       headers: { authorization: `Bearer ${azuraKey}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ playlists: [1382] }),
+      body: JSON.stringify({ playlists: [station.playlistId] }),
       signal: AbortSignal.timeout(10000),
     });
     if (!bind.ok) {
@@ -197,9 +214,9 @@ Deno.serve(async (request) => {
       return reply(503, { error: 'Não foi possível preparar a locução na programação.' });
     }
 
-    const mediaPath = `/var/azuracast/stations/wkg_play/media/${relativePath}`;
-    const command = `interrupting_requests.push annotate:title="Locução Instantânea",artist="WKG Play Fitness":${mediaPath}`;
-    const enqueue = await fetch(`${azuraBase}/api/admin/debug/station/42/telnet`, {
+    const mediaPath = `${station.mediaPath}/${relativePath}`;
+    const command = `interrupting_requests.push annotate:title="Locução Instantânea",artist="${station.name}":${mediaPath}`;
+    const enqueue = await fetch(`${azuraBase}/api/admin/debug/station/${station.id}/telnet`, {
       method: 'PUT',
       headers: { authorization: `Bearer ${azuraKey}`, 'content-type': 'application/json' },
       body: JSON.stringify({ command }),

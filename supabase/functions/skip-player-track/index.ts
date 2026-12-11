@@ -2,6 +2,7 @@ const origin='https://player.wkgplay.com.br';
 const cors={'access-control-allow-origin':origin,'access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'content-type','vary':'Origin','cache-control':'no-store'};
 const reply=(status:number,data:unknown)=>Response.json(data,{status,headers:cors});
 let lastSkipAt=0;
+const stations: Record<string, number>={'wkg-play-fitness':42,tecfit:137};
 
 Deno.serve(async request=>{
   if(request.headers.get('origin')!==origin) return new Response(null,{status:403,headers:{vary:'Origin'}});
@@ -9,11 +10,12 @@ Deno.serve(async request=>{
   if(request.method!=='POST') return reply(405,{error:'method_not_allowed'});
   try {
     const body=await request.json();
-    if(body?.radio_slug!=='wkg-play-fitness'||body?.station_id!==42) return reply(400,{error:'invalid_request'});
+    const stationId=typeof body?.radio_slug==='string'?stations[body.radio_slug]:undefined;
+    if(!stationId||body?.station_id!==stationId) return reply(400,{error:'invalid_request'});
     const azuraBase=Deno.env.get('AZURA_VERONE_BASE_URL'),azuraKey=Deno.env.get('AZURA_VERONE_API_KEY');
     if(!azuraBase||!azuraKey) return reply(503,{error:'temporarily_unavailable'});
     if(Date.now()-lastSkipAt<3000) return reply(429,{error:'Aguarde alguns segundos para avançar novamente.'});
-    const skip=await fetch(azuraBase+'/api/station/42/backend/skip',{method:'POST',headers:{Authorization:'Bearer '+azuraKey},signal:AbortSignal.timeout(7000)});
+    const skip=await fetch(azuraBase+`/api/station/${stationId}/backend/skip`,{method:'POST',headers:{Authorization:'Bearer '+azuraKey},signal:AbortSignal.timeout(7000)});
     if(!skip.ok) { console.error('azura_skip_status',skip.status); return reply(503,{error:'Não foi possível avançar agora.'}); }
     lastSkipAt=Date.now();
     return reply(200,{status:'skipped'});
