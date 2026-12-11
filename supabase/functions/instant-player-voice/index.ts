@@ -152,6 +152,19 @@ Deno.serve(async (request) => {
       console.error('azura_upload_status', upload.status);
       return reply(503, { error: 'Não foi possível preparar a locução na rádio.' });
     }
+    const uploaded = await upload.json();
+    const mediaId = Number(uploaded?.id);
+    if (!Number.isInteger(mediaId)) return reply(503, { error: 'A mídia da locução não foi identificada.' });
+    const bind = await fetch(`${azuraBase}/api/station/42/file/${mediaId}`, {
+      method: 'PUT',
+      headers: { authorization: `Bearer ${azuraKey}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ playlists: [1382] }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!bind.ok) {
+      console.error('azura_bind_status', bind.status);
+      return reply(503, { error: 'Não foi possível preparar a locução na programação.' });
+    }
 
     const mediaPath = `/var/azuracast/stations/wkg_play/media/${relativePath}`;
     const command = `interrupting_requests.push annotate:title="Locução Instantânea",artist="WKG Play Fitness":${mediaPath}`;
