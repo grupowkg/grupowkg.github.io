@@ -179,6 +179,13 @@ const stations: Record<string, { id: number; name: string; mediaPath: string; up
     uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Irece Fitness',
     playlistId: 1421,
   },
+  'ct-brucutus-paixao': {
+    id: 126,
+    name: 'CT Brucutus Paixao',
+    mediaPath: '/var/azuracast/stations/wkg_play/media',
+    uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas CT Brucutus',
+    playlistId: 1422,
+  },
   movimento: {
     id: 28,
     name: 'Movimento',
