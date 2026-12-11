@@ -186,6 +186,13 @@ const stations: Record<string, { id: number; name: string; mediaPath: string; up
     uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas CT Brucutus',
     playlistId: 1422,
   },
+  corpoemente_play: {
+    id: 45,
+    name: 'Corpo e Mente Play',
+    mediaPath: '/var/azuracast/stations/wkg_play/media',
+    uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Corpo e Mente',
+    playlistId: 1423,
+  },
   movimento: {
     id: 28,
     name: 'Movimento',
