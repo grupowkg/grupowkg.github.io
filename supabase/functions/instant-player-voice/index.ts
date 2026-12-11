@@ -67,6 +67,13 @@ const stations: Record<string, { id: number; name: string; mediaPath: string; up
     uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Dark Gym',
     playlistId: 1404,
   },
+  endurance: {
+    id: 63,
+    name: 'Endurance',
+    mediaPath: '/var/azuracast/stations/wkg_play/media',
+    uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Endurance',
+    playlistId: 1405,
+  },
   movimento: {
     id: 28,
     name: 'Movimento',
