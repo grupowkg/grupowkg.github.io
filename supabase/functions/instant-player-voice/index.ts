@@ -163,8 +163,9 @@ Deno.serve(async (request) => {
 });
 import Lame from 'npm:lamejs/src/js/Lame.js';
 import MPEGMode from 'npm:lamejs/src/js/MPEGMode.js';
+import BitStream from 'npm:lamejs/src/js/BitStream.js';
 import lamejs from 'npm:lamejs';
 
 // The package is CommonJS and references these two constructors as globals.
 // Deno isolates modules, so expose them before Mp3Encoder is instantiated.
-Object.assign(globalThis, { Lame, MPEGMode });
+Object.assign(globalThis, { Lame, MPEGMode, BitStream });
