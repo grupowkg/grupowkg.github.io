@@ -32,6 +32,13 @@ const stations: Record<string, { id: number; name: string; mediaPath: string; up
     uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Tecfit',
     playlistId: 1383,
   },
+  movimento: {
+    id: 28,
+    name: 'Movimento',
+    mediaPath: '/var/azuracast/stations/movimento/media',
+    uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Movimento',
+    playlistId: 1398,
+  },
 };
 let lastRequestAt = 0;
 

@@ -2,7 +2,7 @@ const origin='https://player.wkgplay.com.br';
 const cors={'access-control-allow-origin':origin,'access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'content-type','vary':'Origin','cache-control':'no-store'};
 const reply=(status:number,data:unknown)=>Response.json(data,{status,headers:cors});
 let lastSkipAt=0;
-const stations: Record<string, number>={'wkg-play-fitness':42,tecfit:137};
+const stations: Record<string, number>={'wkg-play-fitness':42,tecfit:137,movimento:28};
 
 Deno.serve(async request=>{
   if(request.headers.get('origin')!==origin) return new Response(null,{status:403,headers:{vary:'Origin'}});
