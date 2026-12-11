@@ -35,14 +35,14 @@ const stations: Record<string, { id: number; name: string; mediaPath: string; up
   movimento: {
     id: 28,
     name: 'Movimento',
-    mediaPath: '/var/azuracast/stations/movimento/media',
+    mediaPath: '/var/azuracast/stations/wkg_play/media',
     uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Movimento',
     playlistId: 1398,
   },
   airon_pagani: {
     id: 108,
     name: 'Iron Pagani',
-    mediaPath: '/var/azuracast/stations/airon_pagani/media',
+    mediaPath: '/var/azuracast/stations/wkg_play/media',
     uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Iron Pagani',
     playlistId: 1399,
   },
@@ -239,6 +239,21 @@ Deno.serve(async (request) => {
     if (!enqueue.ok) {
       console.error('azura_enqueue_status', enqueue.status);
       return reply(503, { error: 'Não foi possível inserir a locução na programação.' });
+    }
+    // The playlist registers the file with Liquidsoap for the one-off interrupt.
+    // Give the live queue time to consume the just-enqueued item before removing
+    // that membership; otherwise Liquidsoap can lose the source before playback.
+    await new Promise((resolve) => setTimeout(resolve, 8000));
+    // It must not remain in normal automatic rotation after that one request.
+    const unlink = await fetch(`${azuraBase}/api/station/${station.id}/file/${mediaId}`, {
+      method: 'PUT',
+      headers: { authorization: `Bearer ${azuraKey}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ playlists: [] }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!unlink.ok) {
+      console.error('azura_unlink_status', unlink.status);
+      return reply(503, { error: 'A locução foi interrompida para evitar repetição automática.' });
     }
     lastRequestAt = Date.now();
     return reply(200, { status: 'queued', voice, file_name: fileName });
