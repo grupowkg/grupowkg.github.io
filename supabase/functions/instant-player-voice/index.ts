@@ -207,6 +207,13 @@ const stations: Record<string, { id: number; name: string; mediaPath: string; up
     uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Placidio Team',
     playlistId: 1425,
   },
+  'corpo-perfeito': {
+    id: 6,
+    name: 'Corpo Perfeito',
+    mediaPath: '/var/azuracast/stations/wkg_play/media',
+    uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Corpo Perfeito',
+    playlistId: 1426,
+  },
   movimento: {
     id: 28,
     name: 'Movimento',
