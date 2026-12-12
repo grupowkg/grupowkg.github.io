@@ -193,6 +193,13 @@ const stations: Record<string, { id: number; name: string; mediaPath: string; up
     uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Corpo e Mente',
     playlistId: 1423,
   },
+  mais: {
+    id: 24,
+    name: 'Mais',
+    mediaPath: '/var/azuracast/stations/wkg_play/media',
+    uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Mais',
+    playlistId: 1424,
+  },
   movimento: {
     id: 28,
     name: 'Movimento',
