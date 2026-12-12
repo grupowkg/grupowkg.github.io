@@ -200,6 +200,13 @@ const stations: Record<string, { id: number; name: string; mediaPath: string; up
     uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Mais',
     playlistId: 1424,
   },
+  'placidio-team-jiu-jitsu': {
+    id: 69,
+    name: 'Placidio Team Jiu-Jitsu',
+    mediaPath: '/var/azuracast/stations/wkg_play/media',
+    uploadFolder: '00 - Spots Clientes/Locucoes Instantaneas Placidio Team',
+    playlistId: 1425,
+  },
   movimento: {
     id: 28,
     name: 'Movimento',
