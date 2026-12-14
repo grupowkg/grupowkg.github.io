@@ -7,7 +7,7 @@
 </head>
 <body>
   <script>
-    window.WKG_PLAYER_CONFIG = {
+    window.__WKG_PLAYER_CONFIG = {
       clientKey: 'physical-center',
       stationSlug: 'physical_center',
       stationId: 142,
@@ -20,8 +20,9 @@
       serviceWorkerPath: '/physical-center/service-worker.js'
     };
     fetch('../', { cache: 'no-store' })
-      .then(response => response.text())
-      .then(html => { document.body.insertAdjacentHTML('beforeend', html); });
+      .then(response => { if (!response.ok) throw new Error('player-base'); return response.text(); })
+      .then(page => { document.open(); document.write(page.replace('<head>', '<head><base href="/">')); document.close(); })
+      .catch(() => { document.body.textContent = 'Player indisponível. Tente novamente mais tarde.'; });
   </script>
 </body>
 </html>
