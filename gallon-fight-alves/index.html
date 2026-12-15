@@ -19,7 +19,7 @@
     return response.text();
   }).then(page => {
     document.open();
-    document.write(page.replace('<head>', '<head><base href="/">'));
+    document.write(page.replace('<head>', '<head><base href="/"><style>#instant-pilot:not([hidden]){display:inline-flex;align-items:center;gap:.5rem;padding:12px 16px;border:1px solid #ff6a0080;border-radius:12px;background:#ff6a001c;color:#fff;font:700 .88rem system-ui;cursor:pointer}#instant-pilot:not([hidden]):hover{border-color:#ff6a00}</style>'));
     document.close();
   }).catch(() => {
     document.body.textContent = 'Player indisponível. Tente novamente mais tarde.';
