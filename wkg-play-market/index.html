@@ -1,32 +1,16 @@
 <!doctype html>
-<html lang="pt-BR">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Rádio WKG Play Market | WKG Play</title>
-  </head>
-  <body>
-    <script>
-      window.__WKG_PLAYER_CONFIG = {
-        clientKey: "wkg-play-market",
-        stationSlug: "wkg_play_market",
-        stationId: 94,
-        origin: "https://radios.wkgplay.com.br",
-        skipEndpoint: "https://usvhihmcmmuvqrhievnl.supabase.co/functions/v1/skip-player-track",
-        instantVoiceEndpoint: "https://usvhihmcmmuvqrhievnl.supabase.co/functions/v1/instant-player-voice",
-        requestLayout: true,
-        noticeCampaign: "request-launch",
-      };
-      fetch("../", { cache: "no-store" }).then(response => {
-        if (!response.ok) throw new Error("player-base");
-        return response.text();
-      }).then(page => {
-        document.open();
-        document.write(page.replace("<head>", '<head><base href="/">'));
-        document.close();
-      }).catch(() => {
-        document.body.textContent = "Player indisponível. Tente novamente mais tarde.";
-      });
-    </script>
-  </body>
-</html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rádio WKG Play Market | WKG Play</title></head><body>
+<script>
+window.__WKG_PLAYER_CONFIG={
+  "clientKey": "wkg-play-market",
+  "stationSlug": "wkg_play_market",
+  "stationId": 94,
+  "origin": "https://radios.wkgplay.com.br",
+  "skipEndpoint": "https://usvhihmcmmuvqrhievnl.supabase.co/functions/v1/wkg-market-skip-track",
+  "instantVoiceEndpoint": "https://usvhihmcmmuvqrhievnl.supabase.co/functions/v1/wkg-market-instant-voice",
+  "requestLayout": true,
+  "noticeCampaign": "request-launch"
+};
+fetch('../',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('player-base');return r.text()}).then(page=>{document.open();document.write(page.replace('<head>',"<head><base href=\"/\"><style>html:not(.market-operator-on) #request-pilot,html:not(.market-operator-on) #instant-pilot{display:none!important}html:not(.market-operator-on) #skip-track{visibility:hidden}.market-op{position:relative;z-index:2;margin:0 0 12px;color:#fff}.market-op button{font-size:.92rem;font-weight:700;font-family:inherit;color:#fff;background:#24202a;border:1px solid #ff6a00;border-radius:10px;padding:9px 13px;cursor:pointer}.market-op label{display:block;padding:6px 0}.market-op input[type=password]{color:white;background:#14121a;border:1px solid #fff5;border-radius:8px;padding:8px;max-width:10em}.market-op form{margin:8px 0}.market-op p:empty{display:none}</style><script>(()=>{const base='https://usvhihmcmmuvqrhievnl.supabase.co/functions/v1/', old=base+'submit-player-request', protectedURLs=new Set([old,base+'wkg-market-instant-voice',base+'wkg-market-skip-track']), net=window.fetch.bind(window), key='wkg_market_operator_v1', root=document.documentElement;let token='',expiry=0,toggle,msg;const valid=t=>typeof t==='string'&&/^[a-f0-9]{64}$/.test(t);function remove(){for(const k of ['sessionStorage','localStorage'])try{window[k].removeItem(key)}catch{}}function trusted(){for(const k of ['sessionStorage','localStorage'])try{let x=window[k].getItem(key);if(valid(x))return x}catch{}return ''}function reset(message=''){token='';expiry=0;remove();root.classList.remove('market-operator-on');if(toggle)toggle.textContent='Modo Operador';if(msg&&message)msg.textContent=message}function enable(t,ts){const end=Date.parse(ts);if(!valid(t)||!Number.isFinite(end)||end<=Date.now())return false;token=t;expiry=end;root.classList.add('market-operator-on');toggle.textContent='Bloquear controles';return true}function access(action,t='',data={}){return net(base+'wkg-market-operator/'+action,{method:'POST',headers:{'content-type':'application/json',...(t?{'x-wkg-operator':t}:{})},body:JSON.stringify(data),cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(8000)})}window.fetch=async(input,opts)=>{if(typeof input!=='string'||!protectedURLs.has(input))return net(input,opts);if(!valid(token)||Date.now()>=expiry){reset('Desbloqueie os controles para continuar.');return Response.json({error:'Ative o Modo Operador.'},{status:401})}const h=new Headers(opts?.headers);h.set('x-wkg-operator',token);const r=await net(input===old?base+'wkg-market-request':input,{...opts,headers:h,cache:'no-store'});if(r.status===401)reset('Sessão bloqueada. Informe o PIN novamente.');return r};document.addEventListener('DOMContentLoaded',async()=>{const anchor=document.querySelector('.player-actions');if(!anchor)return;const panel=document.createElement('section');panel.className='market-op';panel.innerHTML='<button type=\"button\">Modo Operador</button><form hidden><label for=\"market-op-pin\">PIN da rádio</label><input id=\"market-op-pin\" type=\"password\" required inputmode=\"numeric\" autocomplete=\"off\" pattern=\"[0-9]{6}\" maxlength=\"6\" minlength=\"6\"><label><input name=\"remember\" type=\"checkbox\"> Lembrar neste dispositivo por até 7 dias</label><button type=\"submit\">Desbloquear</button></form><p aria-live=\"polite\"></p>';anchor.before(panel);toggle=panel.querySelector('button');msg=panel.querySelector('p');const form=panel.querySelector('form'),pin=panel.querySelector('#market-op-pin'),submit=form.querySelector('button');const saved=trusted();if(saved)try{const r=await access('check',saved);if(!r.ok||!enable(saved,(await r.json()).expires_at))reset()}catch{}toggle.onclick=async()=>{msg.textContent='';if(!token){form.hidden=!form.hidden;if(!form.hidden)pin.focus();return}const t=token;reset();form.hidden=true;try{if(!(await access('lock',t)).ok)throw Error();msg.textContent='Controles bloqueados.'}catch{msg.textContent='Bloqueado neste navegador. Não consegui encerrar a sessão no servidor.'}};form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;msg.textContent='';const p=pin.value,remember=form.elements.namedItem('remember').checked;pin.value='';try{const r=await access('unlock','',{pin:p,remember});const d=await r.json();if(!r.ok||!enable(d.token,d.expires_at)){msg.textContent=d.error||'Modo Operador indisponível.';pin.focus();return}remove();try{window[remember?'localStorage':'sessionStorage'].setItem(key,d.token)}catch{}form.hidden=true;msg.textContent='Controles desbloqueados.'}catch{msg.textContent='Não foi possível validar o PIN.'}finally{submit.disabled=false}}});})();<\/script>"));document.close()}).catch(()=>{document.body.textContent='Player indisponível. Tente novamente mais tarde.'});
+</script>
+</body></html>
