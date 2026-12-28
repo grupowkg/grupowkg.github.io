@@ -1,0 +1,218 @@
+(() => {
+  'use strict';
+  const slug = 'wkg-play-fitness';
+  const stationId = 42;
+  const config = window.__WKG_PLAYER_CONFIG;
+  if (location.pathname !== '/wkg-play-fitness/' && location.pathname !== '/wkg-play-fitness/index.html') return;
+  if (config?.clientKey !== slug || config.stationId !== stationId) return;
+
+  const base = 'https://usvhihmcmmuvqrhievnl.supabase.co/functions/v1/';
+  const key = 'wkg_fitness_folder_operator_v1';
+  const tokenFormat = /^[a-f0-9]{64}$/;
+  const qs = s => document.querySelector(s);
+  const entry = qs('#playlist-bank-choice');
+  const step = qs('[data-playlist-step="3"]');
+  const oldBank = qs('#playlist-bank-options');
+  const oldApply = qs('#playlist-bank-next');
+  if (!entry || !step || !oldBank || !oldApply || typeof entry.onclick !== 'function') return;
+  const openStep = entry.onclick;
+  const heading = step.querySelector('h2');
+  const intro = step.querySelector('p');
+  if (!heading || !intro) return;
+
+  function element(tag, attrs = {}, text) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  function button(label, cls) {return element('button',{type:'button',class:cls},label);}
+  const bank = oldBank.cloneNode(false);
+  const apply = button('Aplicar na rádio','request-next');
+  apply.id = oldApply.id;
+  oldBank.replaceWith(bank);
+  oldApply.replaceWith(apply);
+  const active = element('div', {class:'playlist-bank', 'aria-label':'Pastas na programação'});
+  const activeLabel = element('strong',{},'Pastas na programação');
+  const feedback = element('p', {role:'status','aria-live':'polite'});
+  const refresh = button('Atualizar lista','request-back');
+  const lock = button('Bloquear modo operador','request-back');
+  const auth = element('form', {'aria-label':'Desbloquear modo operador'});
+  const pinLabel = element('label', {for:'fitness-operator-pin'},'PIN de operador');
+  const pin = element('input',{id:'fitness-operator-pin',type:'password',inputmode:'numeric',autocomplete:'off',pattern:'[0-9]{6}',maxlength:'6',minlength:'6',required:''});
+  const rememberLabel = element('label');
+  const remember = element('input',{type:'checkbox'});
+  rememberLabel.append(remember,' Lembrar neste dispositivo por até 30 dias');
+  const unlock = element('button',{type:'submit',class:'request-next'},'Desbloquear');
+  auth.append(pinLabel,pin,rememberLabel,unlock);
+  bank.before(auth,feedback,activeLabel,active);
+  apply.before(refresh,lock);
+  heading.textContent = 'Personalize a programação';
+  heading.tabIndex = -1;
+  intro.textContent = 'Escolha as pastas de música disponíveis no Azura.';
+  
+  const dialog=element('dialog',{id:'fitness-playlist-success','aria-labelledby':'fitness-success-title'});
+  const dialogClose=button('Entendi','request-next');
+  dialog.append(element('h2',{id:'fitness-success-title'},'Programação atualizada'),element('p',{},'A música atual e as faixas já na fila podem terminar antes da troca.'),dialogClose);
+  document.body.append(dialog);
+  dialogClose.onclick=()=>dialog.close();
+  dialog.addEventListener('cancel',event=>event.stopPropagation());
+  dialog.addEventListener('keydown',event=>{if(event.key==='Escape')event.stopPropagation();});
+  function success(){
+    const detail='Programação atualizada. A música atual e as faixas já na fila podem terminar antes da troca.';
+    if(typeof dialog.showModal==='function' && qs('#playlist-modal')?.classList.contains('open') && step.classList.contains('active')){
+      msg(detail);dialog.showModal();dialogClose.focus();
+    }else msg(detail);
+  }
+
+  let token='', expires=0, revision=null, catalog=[], saved=[], selected=new Set(), busy=false;
+  function forget() {
+    for(const s of ['sessionStorage','localStorage']) try{window[s].removeItem(key);}catch{}
+  }
+  function restored() {
+    for(const s of ['sessionStorage','localStorage']) try{
+      const v = window[s].getItem(key);
+      if (tokenFormat.test(v??'')) return v;
+    }catch{}
+    return '';
+  }
+  function clearData() {revision=null;catalog=[];saved=[];selected.clear();}
+  function clearSession() {token='';expires=0;forget();clearData();}
+  const authorized = () => tokenFormat.test(token) && Date.now()<expires;
+  function setSession(t, date) {
+    const ts=Date.parse(date);
+    if (!tokenFormat.test(t) || !Number.isFinite(ts) || ts <= Date.now()) return false;
+    token=t;expires=ts;return true;
+  }
+  function msg(text){feedback.textContent=text;}
+  const sorted = a => [...a].sort();
+  const same = (a,b) => a.length===b.length && sorted(a).every((x,i)=>x===sorted(b)[i]);
+  function controls() {
+    const access=authorized();
+    auth.hidden=access;
+    unlock.disabled=busy;
+    pin.disabled=busy;
+    remember.disabled=busy;
+    lock.hidden=!access;lock.disabled=busy;
+    refresh.hidden=!access;refresh.disabled=busy;
+    bank.hidden=!access||revision===null;
+    active.hidden=bank.hidden;
+    activeLabel.hidden=bank.hidden;
+    apply.hidden=!access;
+    apply.disabled=busy||revision===null||!selected.size||same([...selected],saved);
+    bank.replaceChildren();
+    active.replaceChildren();
+    for(const f of catalog) {
+      const c=button(f.name,'');
+      const chosen=selected.has(f.id);
+      c.setAttribute('aria-pressed',String(chosen));
+      c.classList.toggle('selected',chosen);
+      c.disabled=busy;
+      c.onclick=()=>{chosen?selected.delete(f.id):selected.add(f.id);controls();
+        [...bank.children].find(i=>i.dataset.folderId===f.id)?.focus();};
+      c.dataset.folderId=f.id;
+      bank.append(c);
+      if(chosen){
+        const remove=button(f.name+' ×','selected');
+        remove.setAttribute('aria-label','Remover '+f.name);
+        remove.disabled=busy;
+        remove.onclick=()=>{selected.delete(f.id);controls();[...bank.children].find(i=>i.dataset.folderId===f.id)?.focus();};
+        active.append(remove);
+      }
+    }
+    if (!catalog.length && revision!==null) bank.append(element('p',{},'Nenhuma pasta de música disponível.'));
+    if (!selected.size && revision!==null) active.append(element('p',{},'Selecione pelo menos uma pasta.'));
+  }
+  async function post(endpoint, data, accessToken='', timeout=12000) {
+    const res=await fetch(base+endpoint,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',
+      headers:{'Content-Type':'application/json',...(accessToken?{'x-wkg-operator':accessToken}:{})},
+      body:JSON.stringify(data),signal:AbortSignal.timeout(timeout)});
+    return {status:res.status,ok:res.ok,data:await res.json().catch(()=>null)};
+  }
+  const operator=(op,data={},t=token)=>post('wkg-radio-operator',{op,slug,...data},t);
+  const music=(action,data={},timeout)=>post('wkg-fitness-playlist-pilot',{action,radio_slug:slug,station_id:stationId,...data},token,timeout);
+  function parseCatalog(data) {
+    if (!data || typeof data.revision!=='string'||!data.revision||!Array.isArray(data.folders)||!Array.isArray(data.activeIds)) return false;
+    if(data.folders.some(f=>!f||typeof f.id!=='string'||!f.id||typeof f.name!=='string'||!f.name))return false;
+    const ids=new Set(data.folders.map(x=>x.id));
+    if(ids.size!==data.folders.length||new Set(data.activeIds).size!==data.activeIds.length||data.activeIds.some(x=>!ids.has(x)))return false;
+    catalog=[...data.folders].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+    revision=data.revision;saved=[...data.activeIds];selected=new Set(saved);return true;
+  }
+  async function readCatalog(){
+    clearData();msg('Consultando as pastas no Azura…');controls();
+    try {
+      const r=await music('folders',{},25000);
+      if(r.status===401){clearSession();msg('Desbloqueie o modo operador para continuar.');return;}
+      if(!r.ok||!parseCatalog(r.data)){msg('Não foi possível carregar as pastas do Azura. Atualize a lista para tentar novamente.');return;}
+      msg('Selecione as pastas desejadas e aplique para salvar.');
+    }catch{msg('Não foi possível carregar as pastas do Azura. Atualize a lista para tentar novamente.');}
+  }
+  async function open(){
+    if(busy)return;
+    busy=true;clearData();controls();
+    try{
+      const existing=authorized()?token:restored();
+      if(!existing){clearSession();msg('Desbloqueie o modo operador para ver as pastas.');return;}
+      msg('Verificando o modo operador…');
+      const r=await operator('check',{},existing);
+      if(r.ok&&r.data?.ok&&setSession(existing,r.data.expires_at))await readCatalog();
+      else if(r.status===401){clearSession();msg('Desbloqueie o modo operador para continuar.');}
+      else{clearData();msg('Não foi possível verificar o modo operador. Tente novamente.');}
+    } catch {msg('Não foi possível verificar o modo operador. Tente novamente.');}
+    finally {busy=false;controls();}
+  }
+  entry.onclick = function(e) {
+    // The base handler activates step 3 and attempts to focus its first button.
+    // The legacy button list is detached; keep that focus target available solely
+    // during the synchronous base handler, then render only the dynamic catalog.
+    if(!bank.firstElementChild)bank.append(button('Carregando…',''));
+    openStep.call(this,e);
+    heading.focus();
+    void open();
+  };
+  auth.onsubmit=async e=>{
+    e.preventDefault();if(busy||!/^[0-9]{6}$/.test(pin.value))return;
+    const input=pin.value, keep=remember.checked;
+    pin.value='';busy=true;controls();msg('Verificando o PIN…');
+    try{
+      const r=await operator('unlock',{pin:input,remember:keep},'');
+      if(!r.ok||!r.data?.ok||!setSession(r.data.token,r.data.expires_at)){
+        clearSession();msg(r.status===401?'PIN inválido ou modo operador indisponível nesta rádio.':'Não foi possível desbloquear agora.');return;
+      }
+      forget();try{window[keep?'localStorage':'sessionStorage'].setItem(key,token);}catch{}
+      await readCatalog();
+    }catch{msg('Não foi possível desbloquear agora.');}
+    finally{busy=false;controls();}
+  };
+  lock.onclick=async()=>{
+    if(busy)return;
+    const t=token;busy=true;clearSession();msg('Bloqueando o modo operador…');controls();
+    try{
+      const r=await operator('lock',{},t);
+      msg(r.ok||r.status===401?'Modo operador bloqueado.':'Bloqueado neste dispositivo; não foi possível confirmar o encerramento no servidor.');
+    }catch{msg('Bloqueado neste dispositivo; não foi possível confirmar o encerramento no servidor.');}
+    finally{busy=false;controls();}
+  };
+  refresh.onclick=()=>void open();
+  apply.onclick=async()=>{
+    if(busy||!authorized()||revision===null||!selected.size||same([...selected],saved))return;
+    const targets=sorted(selected),last=revision;
+    busy=true;controls();msg('Atualizando a programação no Azura…');
+    try{
+      const r=await music('apply_set',{targets,revision:last},65000);
+      if(r.status===401){clearSession();msg('A sessão expirou. Desbloqueie novamente para conferir a programação.');return;}
+      if(r.status===409){await readCatalog();if(revision!==null)msg('A programação mudou. Confira as pastas atuais antes de tentar de novo.');return;}
+      if(!r.ok||!['changed','unchanged'].includes(r.data?.status)||
+        !Array.isArray(r.data.activeIds)||!same(r.data.activeIds,targets)||
+        typeof r.data.revision!=='string'||!r.data.revision){
+        clearData();msg('Não foi possível confirmar a atualização. Atualize a lista antes de tentar novamente.');return;
+      }
+      saved=[...targets];revision=r.data.revision;
+      if(r.data.status==='changed')success();else msg('A programação já estava com essa seleção.');
+    }catch{clearData();msg('Não foi possível confirmar a atualização. Atualize a lista antes de tentar novamente.');}
+    finally{busy=false;controls();}
+  };
+  controls();
+  entry.disabled=false;
+})();
