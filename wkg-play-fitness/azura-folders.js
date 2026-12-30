@@ -10,11 +10,12 @@
   const key = 'wkg_fitness_folder_operator_v1';
   const tokenFormat = /^[a-f0-9]{64}$/;
   const qs = s => document.querySelector(s);
+  const anchor=qs('.player-actions');
   const entry = qs('#playlist-bank-choice');
   const step = qs('[data-playlist-step="3"]');
   const oldBank = qs('#playlist-bank-options');
   const oldApply = qs('#playlist-bank-next');
-  if (!entry || !step || !oldBank || !oldApply || typeof entry.onclick !== 'function') return;
+  if (!anchor || !entry || !step || !oldBank || !oldApply || typeof entry.onclick !== 'function') return;
   const openStep = entry.onclick;
   const heading = step.querySelector('h2');
   const intro = step.querySelector('p');
@@ -46,8 +47,14 @@
   const remember = element('input',{type:'checkbox'});
   rememberLabel.append(remember,' Lembrar neste dispositivo por até 30 dias');
   const unlock = element('button',{type:'submit',class:'request-next'},'Desbloquear');
+  remember.checked=true;
   auth.append(pinLabel,pin,rememberLabel,unlock);
-  bank.before(auth,feedback,confirmedLabel,confirmedList,activeLabel,active);
+  const panel=element('section',{class:'fitness-operator-panel','aria-label':'Modo Operador'});
+  const toggle=button('Modo Operador','request-next');
+  const topFeedback=element('p',{role:'status','aria-live':'polite'});
+  panel.append(toggle,auth,topFeedback);
+  anchor.before(panel);
+  bank.before(feedback,confirmedLabel,confirmedList,activeLabel,active);
   apply.before(refresh,lock);
   heading.textContent = 'Personalize a programação';
   heading.tabIndex = -1;
@@ -67,6 +74,7 @@
     }else msg(detail);
   }
 
+  let panelOpen=false, expiryTimer=0;
   let token='', expires=0, revision=null, catalog=[], saved=[], selected=new Set(), busy=false, writable=false, unavailable=false, requiresReview=false, confirmed=null;
   function forget() {
     for(const s of ['sessionStorage','localStorage']) try{window[s].removeItem(key);}catch{}
@@ -79,7 +87,7 @@
     return '';
   }
   function clearData() {revision=null;catalog=[];saved=[];selected.clear();writable=false;unavailable=false;requiresReview=false;}
-  function clearSession() {token='';expires=0;forget();clearData();confirmed=null;}
+  function clearSession() {token='';expires=0;panelOpen=true;clearTimeout(expiryTimer);forget();clearData();confirmed=null;document.documentElement.classList.remove('fitness-operator-on');}
   function rememberConfirmed(ids, review=false){
     const labels=new Map(catalog.map(f=>[f.id,f.name]));
     const names=ids.map(id=>labels.get(id)).filter(name=>name!==undefined);
@@ -89,14 +97,21 @@
   function setSession(t, date) {
     const ts=Date.parse(date);
     if (!tokenFormat.test(t) || !Number.isFinite(ts) || ts <= Date.now()) return false;
-    token=t;expires=ts;return true;
+    token=t;expires=ts;panelOpen=false;clearTimeout(expiryTimer);
+    document.documentElement.classList.add('fitness-operator-on');
+    const expire=()=>{if(!authorized()){clearSession();topFeedback.textContent='Sessão expirada. Desbloqueie novamente.';controls();}else expiryTimer=setTimeout(expire,Math.min(expires-Date.now(),2147483000));};
+    expiryTimer=setTimeout(expire,Math.min(expires-Date.now(),2147483000));
+    return true;
   }
   function msg(text){feedback.textContent=text;}
   const sorted = a => [...a].sort();
   const same = (a,b) => a.length===b.length && sorted(a).every((x,i)=>x===sorted(b)[i]);
   function controls() {
     const access=authorized();
-    auth.hidden=access;
+    auth.hidden=access||!panelOpen;
+    toggle.textContent=access?'Bloquear controles':'Modo Operador';
+    toggle.disabled=busy;
+    if(!access)document.documentElement.classList.remove('fitness-operator-on');
     unlock.disabled=busy;
     pin.disabled=busy;
     remember.disabled=busy;
@@ -138,8 +153,20 @@
     if (!catalog.length && revision!==null) bank.append(element('p',{},'Nenhuma pasta de música disponível.'));
     if (!selected.size && revision!==null) active.append(element('p',{},'Selecione pelo menos uma pasta.'));
   }
+  const networkFetch=window.fetch.bind(window);
+  const protectedURLs=new Set([base+'submit-player-request',base+'instant-player-voice',base+'skip-player-track']);
+  window.fetch=async function(input,options) {
+    const url=typeof input==='string'?input:input instanceof URL?input.href:input instanceof Request?input.url:'';
+    if(!protectedURLs.has(url))return networkFetch(input,options);
+    if(!authorized()){clearSession();panelOpen=true;topFeedback.textContent='Desbloqueie o Modo Operador.';controls();return Response.json({error:'Ative o Modo Operador.'},{status:401});}
+    const headers=new Headers(options?.headers??(input instanceof Request?input.headers:undefined));
+    headers.set('x-wkg-operator',token);
+    const response=await networkFetch(input,{...options,headers,cache:'no-store'});
+    if(response.status===401){clearSession();panelOpen=true;topFeedback.textContent='Sessão bloqueada. Informe o PIN novamente.';controls();}
+    return response;
+  };
   async function post(endpoint, data, accessToken='', timeout=12000) {
-    const res=await fetch(base+endpoint,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',
+    const res=await networkFetch(base+endpoint,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',
       headers:{'Content-Type':'application/json',...(accessToken?{'x-wkg-operator':accessToken}:{})},
       body:JSON.stringify(data),signal:AbortSignal.timeout(timeout)});
     return {status:res.status,ok:res.ok,data:await res.json().catch(()=>null)};
@@ -178,7 +205,7 @@
     busy=true;clearData();controls();
     try{
       const existing=authorized()?token:restored();
-      if(!existing){clearSession();msg('Desbloqueie o modo operador para ver as pastas.');return;}
+      if(!existing){clearSession();panelOpen=true;msg('Desbloqueie o modo operador para ver as pastas.');topFeedback.textContent='Desbloqueie o Modo Operador.';return;}
       msg('Verificando o modo operador…');
       const r=await operator('check',{},existing);
       if(r.ok&&r.data?.ok&&setSession(existing,r.data.expires_at))await readCatalog();
@@ -199,26 +226,29 @@
   auth.onsubmit=async e=>{
     e.preventDefault();if(busy||!/^[0-9]{6}$/.test(pin.value))return;
     const input=pin.value, keep=remember.checked;
-    pin.value='';busy=true;controls();msg('Verificando o PIN…');
+    pin.value='';busy=true;controls();topFeedback.textContent='Verificando o PIN…';
     try{
       const r=await operator('unlock',{pin:input,remember:keep},'');
       if(!r.ok||!r.data?.ok||!setSession(r.data.token,r.data.expires_at)){
-        clearSession();msg(r.status===401?'PIN inválido ou modo operador indisponível nesta rádio.':'Não foi possível desbloquear agora.');return;
+        clearSession();panelOpen=true;topFeedback.textContent=r.status===401?'PIN inválido ou modo operador indisponível nesta rádio.':'Não foi possível desbloquear agora.';return;
       }
       forget();try{window[keep?'localStorage':'sessionStorage'].setItem(key,token);}catch{}
-      await readCatalog();
-    }catch{msg('Não foi possível desbloquear agora.');}
+      topFeedback.textContent='Controles desbloqueados.';
+      if(step.classList.contains('active'))await readCatalog();
+    }catch{topFeedback.textContent='Não foi possível desbloquear agora.';}
     finally{busy=false;controls();}
   };
-  lock.onclick=async()=>{
+  const block=async()=>{
     if(busy)return;
-    const t=token;busy=true;clearSession();msg('Bloqueando o modo operador…');controls();
+    const t=token;busy=true;clearSession();panelOpen=false;topFeedback.textContent='Bloqueando o modo operador…';controls();
     try{
       const r=await operator('lock',{},t);
-      msg(r.ok||r.status===401?'Modo operador bloqueado.':'Bloqueado neste dispositivo; não foi possível confirmar o encerramento no servidor.');
-    }catch{msg('Bloqueado neste dispositivo; não foi possível confirmar o encerramento no servidor.');}
+      topFeedback.textContent=r.ok||r.status===401?'Modo operador bloqueado.':'Bloqueado neste dispositivo; não foi possível confirmar o encerramento no servidor.';
+    }catch{topFeedback.textContent='Bloqueado neste dispositivo; não foi possível confirmar o encerramento no servidor.';}
     finally{busy=false;controls();}
   };
+  lock.onclick=()=>void block();
+  toggle.onclick=()=>{if(authorized()){void block();return;}panelOpen=!panelOpen;topFeedback.textContent='';controls();if(panelOpen)pin.focus();};
   refresh.onclick=()=>void open();
   apply.onclick=async()=>{
     if(busy||!authorized()||!writable||revision===null||!selected.size||same([...selected],saved))return;
@@ -249,4 +279,14 @@
   };
   controls();
   entry.disabled=false;
+  // Restore only after server verification; controls remain hidden until then.
+  const existing=restored();
+  if(existing){
+    busy=true;controls();
+    void (async()=>{try{
+      const r=await operator('check',{},existing);
+      if(!(r.ok&&r.data?.ok&&setSession(existing,r.data.expires_at)))clearSession();
+    }catch{topFeedback.textContent='Não foi possível verificar o Modo Operador.';}
+    finally{busy=false;controls();}})();
+  }
 })();
