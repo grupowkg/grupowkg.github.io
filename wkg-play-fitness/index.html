@@ -24,8 +24,12 @@
         if (!response.ok) throw new Error('player-base');
         return response.text();
       }).then(page => {
+        const fitnessPage = page
+          .replace('<head>', '<head><base href="/"><style>[data-playlist-step="3"] [hidden]{display:none!important}[data-playlist-step="3"] form label{display:block;margin:.4rem 0}[data-playlist-step="3"] input[type=password]{display:block;margin:.4rem 0;padding:.45rem;max-width:11rem;color:inherit;background:#17151b;border:1px solid #fff7;border-radius:.4rem}#fitness-playlist-success{width:min(88vw,34rem);color:#fff;background:#211e25;border:1px solid #ff6a00;border-radius:1rem;padding:1.25rem}#fitness-playlist-success::backdrop{background:#0009}</style>')
+          .replace(/(<button\b[^>]*\bid=["']playlist-bank-choice["'])/i, '$1 disabled')
+          .replace(/<\/body\s*>/i, () => '<script src="/wkg-play-fitness/azura-folders.js" defer><' + '/script></body>');
         document.open();
-        document.write(page.replace('<head>', '<head><base href="/">'));
+        document.write(fitnessPage);
         document.close();
       }).catch(() => {
         document.body.textContent = 'Player indisponível. Tente novamente mais tarde.';
