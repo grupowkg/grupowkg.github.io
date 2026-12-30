@@ -32,8 +32,10 @@
   apply.id = oldApply.id;
   oldBank.replaceWith(bank);
   oldApply.replaceWith(apply);
-  const active = element('div', {class:'playlist-bank', 'aria-label':'Pastas na programação'});
-  const activeLabel = element('strong',{},'Pastas na programação');
+  const confirmedLabel=element('strong',{},'Última seleção confirmada no Azura');
+  const confirmedList=element('ul',{'aria-label':'Última seleção confirmada no Azura'});
+  const active = element('div', {class:'playlist-bank', 'aria-label':'Seleção para aplicar'});
+  const activeLabel = element('strong',{},'Seleção para aplicar');
   const feedback = element('p', {role:'status','aria-live':'polite'});
   const refresh = button('Atualizar lista','request-back');
   const lock = button('Bloquear modo operador','request-back');
@@ -45,7 +47,7 @@
   rememberLabel.append(remember,' Lembrar neste dispositivo por até 30 dias');
   const unlock = element('button',{type:'submit',class:'request-next'},'Desbloquear');
   auth.append(pinLabel,pin,rememberLabel,unlock);
-  bank.before(auth,feedback,activeLabel,active);
+  bank.before(auth,feedback,confirmedLabel,confirmedList,activeLabel,active);
   apply.before(refresh,lock);
   heading.textContent = 'Personalize a programação';
   heading.tabIndex = -1;
@@ -65,7 +67,7 @@
     }else msg(detail);
   }
 
-  let token='', expires=0, revision=null, catalog=[], saved=[], selected=new Set(), busy=false;
+  let token='', expires=0, revision=null, catalog=[], saved=[], selected=new Set(), busy=false, writable=false, unavailable=false, requiresReview=false, confirmed=null;
   function forget() {
     for(const s of ['sessionStorage','localStorage']) try{window[s].removeItem(key);}catch{}
   }
@@ -76,8 +78,13 @@
     }catch{}
     return '';
   }
-  function clearData() {revision=null;catalog=[];saved=[];selected.clear();}
-  function clearSession() {token='';expires=0;forget();clearData();}
+  function clearData() {revision=null;catalog=[];saved=[];selected.clear();writable=false;unavailable=false;requiresReview=false;}
+  function clearSession() {token='';expires=0;forget();clearData();confirmed=null;}
+  function rememberConfirmed(ids, review=false){
+    const labels=new Map(catalog.map(f=>[f.id,f.name]));
+    const names=ids.map(id=>labels.get(id)).filter(name=>name!==undefined);
+    confirmed={names,unknown:review||names.length!==ids.length};
+  }
   const authorized = () => tokenFormat.test(token) && Date.now()<expires;
   function setSession(t, date) {
     const ts=Date.parse(date);
@@ -96,10 +103,18 @@
     lock.hidden=!access;lock.disabled=busy;
     refresh.hidden=!access;refresh.disabled=busy;
     bank.hidden=!access||revision===null;
-    active.hidden=bank.hidden;
-    activeLabel.hidden=bank.hidden;
+    active.hidden=bank.hidden||!writable;
+    activeLabel.hidden=active.hidden;
+    confirmedLabel.hidden=!access||confirmed===null;
+    confirmedList.hidden=confirmedLabel.hidden;
+    confirmedList.replaceChildren();
+    if(!confirmedList.hidden){
+      for(const name of confirmed.names)confirmedList.append(element('li',{},name));
+      if(confirmed.unknown)confirmedList.append(element('li',{},'Há pastas indisponíveis no seletor.'));
+      else if(!confirmed.names.length)confirmedList.append(element('li',{},'Nenhuma pasta selecionada.'));
+    }
     apply.hidden=!access;
-    apply.disabled=busy||revision===null||!selected.size||same([...selected],saved);
+    apply.disabled=busy||!writable||revision===null||!selected.size||same([...selected],saved);
     bank.replaceChildren();
     active.replaceChildren();
     for(const f of catalog) {
@@ -107,7 +122,7 @@
       const chosen=selected.has(f.id);
       c.setAttribute('aria-pressed',String(chosen));
       c.classList.toggle('selected',chosen);
-      c.disabled=busy;
+      c.disabled=busy||!writable;
       c.onclick=()=>{chosen?selected.delete(f.id):selected.add(f.id);controls();
         [...bank.children].find(i=>i.dataset.folderId===f.id)?.focus();};
       c.dataset.folderId=f.id;
@@ -115,7 +130,7 @@
       if(chosen){
         const remove=button(f.name+' ×','selected');
         remove.setAttribute('aria-label','Remover '+f.name);
-        remove.disabled=busy;
+        remove.disabled=busy||!writable;
         remove.onclick=()=>{selected.delete(f.id);controls();[...bank.children].find(i=>i.dataset.folderId===f.id)?.focus();};
         active.append(remove);
       }
@@ -135,9 +150,16 @@
     if (!data || typeof data.revision!=='string'||!data.revision||!Array.isArray(data.folders)||!Array.isArray(data.activeIds)) return false;
     if(data.folders.some(f=>!f||typeof f.id!=='string'||!f.id||typeof f.name!=='string'||!f.name))return false;
     const ids=new Set(data.folders.map(x=>x.id));
-    if(ids.size!==data.folders.length||new Set(data.activeIds).size!==data.activeIds.length||data.activeIds.some(x=>!ids.has(x)))return false;
+    if(ids.size!==data.folders.length||new Set(data.activeIds).size!==data.activeIds.length||data.activeIds.some(x=>typeof x!=='string'||!x))return false;
     catalog=[...data.folders].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
-    revision=data.revision;saved=[...data.activeIds];selected=new Set(saved);return true;
+    revision=data.revision;
+    saved=[...data.activeIds];
+    selected=new Set(saved.filter(id=>ids.has(id)));
+    unavailable=selected.size!==saved.length;
+    requiresReview=data.requiresManualReview===true;
+    writable=data.writable===true&&!requiresReview;
+    rememberConfirmed(saved,requiresReview);
+    return true;
   }
   async function readCatalog(){
     clearData();msg('Consultando as pastas no Azura…');controls();
@@ -145,7 +167,10 @@
       const r=await music('folders',{},25000);
       if(r.status===401){clearSession();msg('Desbloqueie o modo operador para continuar.');return;}
       if(!r.ok||!parseCatalog(r.data)){msg('Não foi possível carregar as pastas do Azura. Atualize a lista para tentar novamente.');return;}
-      msg('Selecione as pastas desejadas e aplique para salvar.');
+      if(requiresReview)msg('Há pastas da programação que não estão mais disponíveis no seletor. Confira a playlist Músicas no Azura antes de alterar.');
+      else if(!writable)msg('A troca de pastas ainda não está liberada na Fitness.');
+      else if(unavailable)msg('Uma ou mais pastas da programação não estão mais disponíveis. Selecione as substitutas e aplique para salvar.');
+      else msg('Selecione as pastas desejadas e aplique para salvar.');
     }catch{msg('Não foi possível carregar as pastas do Azura. Atualize a lista para tentar novamente.');}
   }
   async function open(){
@@ -196,21 +221,30 @@
   };
   refresh.onclick=()=>void open();
   apply.onclick=async()=>{
-    if(busy||!authorized()||revision===null||!selected.size||same([...selected],saved))return;
+    if(busy||!authorized()||!writable||revision===null||!selected.size||same([...selected],saved))return;
     const targets=sorted(selected),last=revision;
     busy=true;controls();msg('Atualizando a programação no Azura…');
     try{
       const r=await music('apply_set',{targets,revision:last},65000);
       if(r.status===401){clearSession();msg('A sessão expirou. Desbloqueie novamente para conferir a programação.');return;}
-      if(r.status===409){await readCatalog();if(revision!==null)msg('A programação mudou. Confira as pastas atuais antes de tentar de novo.');return;}
+      if(r.status===422){
+        msg('Uma das pastas está vazia, contém subpastas ou tem áudio incompatível. A programação não mudou. Revise a seleção.');
+        return;
+      }
+      if(r.status===423){
+        clearData();
+        msg('A troca de pastas está bloqueada na Fitness. Atualize a lista para conferir a programação.');
+        return;
+      }
+      if(r.status===409){await readCatalog();if(revision!==null&&writable&&!unavailable)msg('A programação mudou. Confira as pastas atuais antes de tentar de novo.');return;}
       if(!r.ok||!['changed','unchanged'].includes(r.data?.status)||
         !Array.isArray(r.data.activeIds)||!same(r.data.activeIds,targets)||
         typeof r.data.revision!=='string'||!r.data.revision){
-        clearData();msg('Não foi possível confirmar a atualização. Atualize a lista antes de tentar novamente.');return;
+        clearData();msg('A resposta não confirmou a troca. Atualize a lista e confira o que ficou salvo antes de tentar novamente.');return;
       }
-      saved=[...targets];revision=r.data.revision;
+      saved=[...targets];revision=r.data.revision;rememberConfirmed(saved);
       if(r.data.status==='changed')success();else msg('A programação já estava com essa seleção.');
-    }catch{clearData();msg('Não foi possível confirmar a atualização. Atualize a lista antes de tentar novamente.');}
+    }catch{clearData();msg('A resposta não confirmou a troca. Atualize a lista e confira o que ficou salvo antes de tentar novamente.');}
     finally{busy=false;controls();}
   };
   controls();
