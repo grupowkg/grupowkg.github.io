@@ -168,20 +168,29 @@
     if(response.status===401){clearSession();panelOpen=true;topFeedback.textContent='Sessão bloqueada. Informe o PIN novamente.';controls();}
     if(url===base+'submit-player-request' && response.ok){
       const result=await response.clone().json().catch(()=>null);
-      if(result?.status==='queued' && typeof result.id==='string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(result.id)){
-        const prefix='Protocolo: '+result.id+'.';
-        const expected=prefix+' A equipe responsável dará sequência ao atendimento.';
-        const pending='Solicitação recebida, aguardando encaminhamento. '+prefix;
-        const update=()=>{
-          for(const node of document.querySelectorAll('[data-request-step="8"] .request-summary,[data-playlist-step="5"] .request-summary')){
-            if(node.textContent===expected){node.textContent=pending;observer.disconnect();break;}
-          }
-        };
-        const observer=new MutationObserver(update);
-        observer.observe(document.body,{childList:true,subtree:true,characterData:true});
-        setTimeout(()=>observer.disconnect(),15000);
-        update();
+      if(!['queued','crm_moved'].includes(result?.status) || typeof result.id!=='string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(result.id)){
+        return Response.json({error:'Não foi possível confirmar o recebimento. Verifique com a WKG antes de reenviar.'},{status:502});
       }
+      const prefix='Protocolo: '+result.id+'.';
+      const expected=prefix+' A equipe responsável dará sequência ao atendimento.';
+      const message=result.status==='queued'
+        ? 'Recebemos seu pedido. '+prefix+' Aguardando encaminhamento; não é preciso enviar de novo.'
+        : 'Recebemos seu pedido. '+prefix+' Encaminhado ao CRM.';
+      const update=()=>{
+        for(const node of document.querySelectorAll('[data-request-step="8"] .request-summary,[data-playlist-step="5"] .request-summary')){
+          if(node.textContent!==expected)continue;
+          const step=node.parentElement;
+          for(const fixed of step.querySelectorAll(':scope > .request-kicker,:scope > h2,:scope > p:not(.request-summary)')) fixed.style.display='none';
+          node.textContent=message;
+          node.setAttribute('role','status');
+          observer.disconnect();
+          break;
+        }
+      };
+      const observer=new MutationObserver(update);
+      observer.observe(document.body,{childList:true,subtree:true,characterData:true});
+      setTimeout(()=>observer.disconnect(),15000);
+      update();
     }
     return response;
   };
