@@ -8,6 +8,9 @@
   <body>
     <script>
       window.__WKG_PLAYER_CONFIG = {
+        stationId: 4,
+        skipEndpoint: "https://usvhihmcmmuvqrhievnl.supabase.co/functions/v1/skip-player-track",
+        instantVoiceEndpoint: "https://usvhihmcmmuvqrhievnl.supabase.co/functions/v1/instant-player-voice",
         clientKey: "live-fit",
         stationSlug: "live_fit",
         origin: 'https://radios.wkgplay.com.br',
@@ -22,7 +25,8 @@
         return response.text();
       }).then(page => {
         document.open();
-        document.write(page.replace('<head>', '<head><base href="/">'));
+        const scoped=page.replace('<head>', '<head><base href="/"><style>html:not(.fitness-operator-on) #request-pilot,html:not(.fitness-operator-on) #instant-pilot{display:none!important}html:not(.fitness-operator-on) #skip-track{visibility:hidden!important}.fitness-operator-panel{position:relative;z-index:2;margin:0 0 12px;color:#fff}.fitness-operator-panel [hidden]{display:none!important}.fitness-operator-panel label{display:block;margin:.4rem 0}.fitness-operator-panel input[type=password]{display:block;padding:.45rem;max-width:11rem;color:inherit;background:#17151b;border:1px solid #fff7;border-radius:.4rem}.fitness-operator-panel p:empty{display:none}[data-playlist-step="3"] [hidden]{display:none!important}#fitness-playlist-success{width:min(88vw,34rem);color:#fff;background:#211e25;border:1px solid #ff6a00;border-radius:1rem;padding:1.25rem}#fitness-playlist-success::backdrop{background:#0009}</style>').replace(/(<button\b[^>]*\bid=["']playlist-bank-choice["'])/i,'$1 disabled').replace(/<\/body\s*>/i,()=>'<script src="/operator-client-v2.js?v=70cb2550" defer><'+'/script></body>');
+        document.write(scoped);
         document.close();
       }).catch(() => {
         document.body.textContent = 'Player indisponível. Tente novamente mais tarde.';
